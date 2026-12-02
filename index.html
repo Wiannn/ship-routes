@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>上海港出口航线示意</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: #1a2230;
+    background: #f5f7fa;
+  }
+  #app { display: flex; height: 100%; }
+
+  /* ---------- 左侧面板 ---------- */
+  #panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    border-right: 1px solid #e3e8f0;
+  }
+  .panel-head {
+    padding: 18px 18px 14px;
+    border-bottom: 1px solid #eef1f6;
+  }
+  .panel-head h1 {
+    margin: 0 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .panel-head p {
+    margin: 0;
+    font-size: 12px;
+    color: #7b8698;
+  }
+  .origin-switch {
+    display: flex;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .origin-switch button {
+    flex: 1;
+    padding: 7px 0;
+    border: 1px solid #dfe5ef;
+    border-radius: 7px;
+    background: #fff;
+    color: #4a5568;
+    font-family: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .origin-switch button.on {
+    border-color: #2a5be0;
+    background: #edf2ff;
+    color: #2a5be0;
+    font-weight: 600;
+  }
+
+  #routeList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .route-item {
+    padding: 11px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+  .route-item:hover { background: #f5f8ff; }
+  .route-item.on {
+    background: #eff4ff;
+    border-color: #c9d9ff;
+  }
+  .route-name {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .route-nm {
+    font-size: 12px;
+    color: #2a5be0;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .route-meta {
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: #8892a4;
+    line-height: 1.5;
+  }
+  .panel-foot {
+    padding: 12px 18px;
+    border-top: 1px solid #eef1f6;
+    font-size: 11px;
+    color: #96a0b0;
+    line-height: 1.6;
+  }
+
+  /* ---------- 地图 ---------- */
+  #map { flex: 1; position: relative; }
+
+  .choke-label {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.92);
+    border: 1px solid #dce3ee;
+    color: #5a6b85;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(16,24,40,.08);
+  }
+  .choke-label.on {
+    background: #ffb020;
+    border-color: #e89800;
+    color: #5a3a00;
+    font-weight: 600;
+  }
+  .choke-label::before {
+    content: "";
+    display: inline-block;
+    width: 5px; height: 5px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: middle;
+  }
+  .port-label {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #2a5be0;
+    color: #fff;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 3px 10px rgba(42,91,224,.35);
+  }
+  .port-label.origin { background: #0a8f5c; box-shadow: 0 3px 10px rgba(10,143,92,.35); }
+
+  @media (max-width: 720px) {
+    #app { flex-direction: column; }
+    #panel { width: 100%; height: 46%; border-right: 0; border-bottom: 1px solid #e3e8f0; }
+    #map { height: 54%; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div class="panel-head">
+      <h1>上海港出口航线</h1>
+      <p>洋山 / 外高桥 → 主要目的港</p>
+      <div class="origin-switch">
+        <button type="button" data-origin="yangshan" class="on">洋山港</button>
+        <button type="button" data-origin="waigaoqiao">外高桥</button>
+      </div>
+    </div>
+    <div id="routeList"></div>
+    <div class="panel-foot">
+      距离按航路点估算，用于示意，不等于船司实际航迹或报价里程。
+    </div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 基础数据 ================= */
+
+  var ORIGINS = {
+    yangshan: { name: '洋山港', coord: [122.06, 30.62], lead: [[122.06, 30.62], [122.85, 30.25]] },
+    waigaoqiao: { name: '外高桥', coord: [121.60, 31.35], lead: [[121.60, 31.35], [122.05, 31.18], [122.60, 30.75]] }
+  };
+
+  /* 咽喉要道：坐标用于标注，name 用于和航线的 chokes 匹配 */
+  var CHOKES = [
+    { name: '台湾海峡', coord: [119.6, 24.3] },
+    { name: '巴士海峡', coord: [121.2, 21.4] },
+    { name: '新加坡海峡', coord: [103.9, 1.2] },
+    { name: '马六甲海峡', coord: [101.5, 2.6] },
+    { name: '霍尔木兹海峡', coord: [56.4, 26.4] },
+    { name: '曼德海峡', coord: [43.4, 12.6] },
+    { name: '苏伊士运河', coord: [32.4, 30.5] },
+    { name: '直布罗陀海峡', coord: [-5.6, 35.9] },
+    { name: '巴拿马运河', coord: [-79.7, 9.1] },
+    { name: '好望角', coord: [18.5, -34.5] },
+    { name: '龙目海峡', coord: [115.8, -8.5] },
+    { name: '丹麦海峡', coord: [8.5, 57.1] }
+  ];
+
+  /* 每条航线：目的港 + 途经航路点（从东海出口开始，不含起点 lead） */
+  var ROUTES = [
+    {
+      id: 'singapore',
+      name: '新加坡',
+      country: '新加坡',
+      dest: [103.85, 1.29],
+      chokes: ['台湾海峡'],
+      via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.4, 1.5], [103.85, 1.29]]
+    },
+    {
+      id: 'portklang',
+      name: '巴生港',
+      country: '马来西亚',
+      dest: [101.40, 3.00],
+      chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡'],
+      via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.4, 1.5], [103.5, 1.3], [102.5, 2.0], [101.40, 3.00]]
+    },
+    {
+      id: 'jebelali',
+      name: '杰贝阿里',
+      country: '阿联酋',
+      dest: [55.06, 25.01],
+      chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '霍尔木兹海峡'],
+      via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [90.0, 6.0], [75.0, 8.0], [62.0, 12.0], [59.0, 22.0], [57.0, 24.5], [56.5, 25.5], [55.06, 25.01]]
+    },
+    {
+      id: 'rotterdam',
+      name: '鹿特丹',
+      country: '荷兰',
+      dest: [4.14, 51.95],
+      chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '曼德海峡', '苏伊士运河', '直布罗陀海峡'],
+      via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [85.0, 6.0], [70.0, 8.0], [55.0, 12.0], [45.0, 13.5], [43.4, 12.6], [41.5, 15.0], [38.5, 20.0], [35.5, 25.0], [32.6, 30.0], [32.3, 32.5], [28.0, 33.5], [20.0, 36.0], [12.0, 37.5], [5.0, 36.5], [-5.6, 35.9], [-9.5, 38.0], [-9.5, 43.0], [-6.0, 48.0], [-4.0, 49.5], [0.0, 50.5], [2.5, 51.2], [4.14, 51.95]]
+    },
+    {
+      id: 'losangeles',
+      name: '洛杉矶',
+      country: '美国',
+      dest: [-118.27, 33.74],
+      chokes: [],
+      via: [[122.85, 30.25], [130.0, 33.0], [145.0, 36.0], [165.0, 38.0], [-175.0, 36.0], [-150.0, 34.0], [-130.0, 33.5], [-118.27, 33.74]]
+    },
+    {
+      id: 'newyork',
+      name: '纽约',
+      country: '美国',
+      dest: [-74.04, 40.67],
+      chokes: ['巴拿马运河'],
+      via: [[122.85, 30.25], [130.0, 33.0], [150.0, 36.0], [170.0, 38.0], [-175.0, 36.0], [-150.0, 30.0], [-120.0, 20.0], [-95.0, 12.0], [-79.6, 9.0], [-79.9, 9.4], [-76.0, 10.5], [-73.0, 15.0], [-72.0, 20.0], [-75.0, 25.0], [-76.0, 30.0], [-72.0, 35.0], [-74.04, 40.67]]
+    },
+    {
+      id: 'sydney',
+      name: '悉尼',
+      country: '澳大利亚',
+      dest: [151.21, -33.86],
+      chokes: ['龙目海峡'],
+      via: [[122.85, 30.25], [120.0, 25.0], [118.0, 18.0], [118.0, 10.0], [119.0, 0.0], [119.0, -8.0], [115.8, -8.5], [114.0, -20.0], [114.0, -32.0], [130.0, -35.0], [145.0, -36.0], [150.0, -34.5], [151.21, -33.86]]
+    },
+    {
+      id: 'lagos',
+      name: '拉各斯',
+      country: '尼日利亚',
+      dest: [3.39, 6.45],
+      chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '好望角'],
+      via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [85.0, 6.0], [70.0, 8.0], [55.0, 12.0], [42.0, -5.0], [38.0, -20.0], [20.0, -34.5], [18.5, -34.5], [15.0, -30.0], [10.0, -20.0], [5.0, -10.0], [3.0, 0.0], [3.0, 3.0], [3.39, 6.45]]
+    }
+  ];
+
+  /* ================= 计算 ================= */
+
+  function toRad(d) { return d * Math.PI / 180; }
+
+  /* 两点大圆距离，单位海里 */
+  function haversineNm(a, b) {
+    var R = 3440.065;
+    var dLat = toRad(b[1] - a[1]);
+    var dLng = toRad(b[0] - a[0]);
+    var lat1 = toRad(a[1]);
+    var lat2 = toRad(b[1]);
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+
+  function buildPath(route, originKey) {
+    var lead = ORIGINS[originKey].lead;
+    var pts = lead.slice();
+    route.via.forEach(function (p) { pts.push(p); });
+    return pts;
+  }
+
+  function pathNm(pts) {
+    var sum = 0;
+    for (var i = 1; i < pts.length; i++) sum += haversineNm(pts[i - 1], pts[i]);
+    return sum;
+  }
+
+  function fmtNm(n) {
+    return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function bboxOf(pts) {
+    var minX = 180, minY = 90, maxX = -180, maxY = -90;
+    pts.forEach(function (p) {
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1];
+      if (p[1] > maxY) maxY = p[1];
+    });
+    return [[minX, minY], [maxX, maxY]];
+  }
+
+  /* ================= 状态 ================= */
+
+  var originKey = 'yangshan';
+  var activeId = ROUTES[0].id;
+  var map = null;
+  var chokeMarkers = [];
+
+
+  /* ================= 地图 ================= */
+
+  function initMap() {
+    map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      center: [105, 12],
+      zoom: 2.1,
+      attributionControl: { compact: true }
+    });
+
+    map.on('load', function () {
+      map.addSource('route', {
+        type: 'geojson',
+        data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: {} }
+      });
+
+      /* 航线外光晕 */
+      map.addLayer({
+        id: 'route-halo',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#2a5be0',
+          'line-width': 9,
+          'line-opacity': 0.12
+        }
+      });
+      map.addLayer({
+        id: 'route-line',
+        type: 'line',
+        source: 'route',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#2a5be0',
+          'line-width': 2.6
+        }
+      });
+
+      drawChokes();
+      renderRoute(true);
+    });
+  }
+
+  /* 所有咽喉要道标出来，命中的高亮 */
+  function drawChokes() {
+    CHOKES.forEach(function (c) {
+      var el = document.createElement('div');
+      el.className = 'choke-label';
+      el.textContent = c.name;
+      var marker = new maplibregl.Marker({ element: el, anchor: 'left', offset: [6, 0] })
+        .setLngLat(c.coord)
+        .addTo(map);
+      chokeMarkers.push({ marker: marker, el: el, name: c.name });
+    });
+  }
+
+  /* ================= 渲染 ================= */
+
+  function renderRoute(fit) {
+    var route = ROUTES.find(function (r) { return r.id === activeId; });
+    if (!route || !map || !map.getSource('route')) return;
+
+    var pts = buildPath(route, originKey);
+
+    map.getSource('route').setData({
+      type: 'Feature',
+      geometry: { type: 'LineString', coordinates: pts },
+      properties: {}
+    });
+
+    /* 咽喉要点按当前航线高亮 */
+    chokeMarkers.forEach(function (item) {
+      var on = route.chokes.indexOf(item.name) >= 0;
+      item.el.classList.toggle('on', on);
+    });
+
+    updatePortMarkers(route, pts);
+
+    if (fit) {
+      map.fitBounds(bboxOf(pts), { padding: { top: 60, bottom: 60, left: 60, right: 60 }, duration: 700 });
+    }
+  }
+
+  var portMarkers = [];
+  function updatePortMarkers(route, pts) {
+    portMarkers.forEach(function (m) { m.remove(); });
+    portMarkers = [];
+
+    var origin = ORIGINS[originKey];
+    var elOrigin = document.createElement('div');
+    elOrigin.className = 'port-label origin';
+    elOrigin.textContent = origin.name;
+    portMarkers.push(new maplibregl.Marker({ element: elOrigin, anchor: 'bottom', offset: [0, -8] })
+      .setLngLat(origin.coord).addTo(map));
+
+    var elDest = document.createElement('div');
+    elDest.className = 'port-label';
+    elDest.textContent = route.name;
+    portMarkers.push(new maplibregl.Marker({ element: elDest, anchor: 'bottom', offset: [0, -8] })
+      .setLngLat(route.dest).addTo(map));
+  }
+
+  /* ================= 列表 ================= */
+
+  function renderList() {
+    var box = document.getElementById('routeList');
+    var html = ROUTES.map(function (route) {
+      var nm = pathNm(buildPath(route, originKey));
+      var chokeText = route.chokes.length ? route.chokes.join(' · ') : '跨太平洋直达，不经海峡';
+      return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
+        '<div class="route-name"><span>' + route.name + '</span>' +
+        '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
+        '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
+        '</div>';
+    }).join('');
+    box.innerHTML = html;
+  }
+
+  document.getElementById('routeList').addEventListener('click', function (e) {
+    var item = e.target.closest('.route-item');
+    if (!item) return;
+    activeId = item.dataset.route;
+    document.querySelectorAll('.route-item').forEach(function (n) {
+      n.classList.toggle('on', n.dataset.route === activeId);
+    });
+    renderRoute(true);
+  });
+
+  document.querySelector('.origin-switch').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-origin]');
+    if (!btn) return;
+    originKey = btn.dataset.origin;
+    document.querySelectorAll('.origin-switch button').forEach(function (n) {
+      n.classList.toggle('on', n.dataset.origin === originKey);
+    });
+    renderList();
+    renderRoute(false);
+  });
+
+  /* ================= 启动 ================= */
+
+  renderList();
+  initMap();
+})();
+</script>
+</body>
+</html>
