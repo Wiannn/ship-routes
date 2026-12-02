@@ -165,6 +165,23 @@
     pointer-events: none;
     box-shadow: 0 1px 4px rgba(16,24,40,.06);
   }
+  .continent-label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    color: #aeb8c8;
+    text-shadow: 0 1px 0 rgba(255,255,255,.9);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .country-label {
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #b6bfcd;
+    text-shadow: 0 1px 0 rgba(255,255,255,.85);
+    pointer-events: none;
+    white-space: nowrap;
+  }
 
   /* ---------- 船舶查询 ---------- */
   .ship-box {
@@ -606,6 +623,42 @@
     }
   ];
 
+  /* 只保留大洲与国家两级的自制标签，不显示省会/城市 */
+  var GEO_LABELS = [
+    { name: '亚洲', coord: [88, 48], type: 'continent' },
+    { name: '欧洲', coord: [16, 57], type: 'continent' },
+    { name: '非洲', coord: [20, 3], type: 'continent' },
+    { name: '北美洲', coord: [-105, 48], type: 'continent' },
+    { name: '南美洲', coord: [-60, -18], type: 'continent' },
+    { name: '大洋洲', coord: [160, -20], type: 'continent' },
+
+    { name: '中国', coord: [103, 34], type: 'country' },
+    { name: '日本', coord: [137, 37], type: 'country' },
+    { name: '韩国', coord: [127.8, 36.5], type: 'country' },
+    { name: '越南', coord: [106.5, 15.5], type: 'country' },
+    { name: '马来西亚', coord: [102.5, 4.5], type: 'country' },
+    { name: '印度尼西亚', coord: [112, -3], type: 'country' },
+    { name: '菲律宾', coord: [122.5, 12.5], type: 'country' },
+    { name: '印度', coord: [78, 21], type: 'country' },
+    { name: '斯里兰卡', coord: [80.8, 7.5], type: 'country' },
+    { name: '沙特阿拉伯', coord: [45, 24], type: 'country' },
+    { name: '埃及', coord: [30, 26.5], type: 'country' },
+    { name: '南非', coord: [24.5, -29], type: 'country' },
+    { name: '尼日利亚', coord: [8, 9.5], type: 'country' },
+    { name: '英国', coord: [-2.5, 54], type: 'country' },
+    { name: '法国', coord: [2.5, 46.5], type: 'country' },
+    { name: '西班牙', coord: [-4, 40], type: 'country' },
+    { name: '德国', coord: [10, 51], type: 'country' },
+    { name: '荷兰', coord: [5.5, 52.3], type: 'country' },
+    { name: '美国', coord: [-98, 38], type: 'country' },
+    { name: '墨西哥', coord: [-102, 23], type: 'country' },
+    { name: '巴拿马', coord: [-80, 8.5], type: 'country' },
+    { name: '巴西', coord: [-50, -12], type: 'country' },
+    { name: '阿根廷', coord: [-64, -37], type: 'country' },
+    { name: '澳大利亚', coord: [134, -25], type: 'country' },
+    { name: '新西兰', coord: [172, -42], type: 'country' }
+  ];
+
   /* ================= 计算 ================= */
 
   function toRad(d) { return d * Math.PI / 180; }
@@ -721,6 +774,7 @@
       });
 
       drawChokes();
+      drawGeoLabels();
       renderRoute(true);
       syncTracks();
       bindTrackEditEvents();
@@ -737,6 +791,28 @@
         .setLngLat(c.coord)
         .addTo(map);
       chokeMarkers.push({ marker: marker, el: el, name: c.name });
+    });
+  }
+
+  /* 大洲常态显示，国家名在放大后出现，避免世界视角过于拥挤 */
+  var geoMarkers = [];
+  function drawGeoLabels() {
+    GEO_LABELS.forEach(function (g) {
+      var el = document.createElement('div');
+      el.className = g.type === 'continent' ? 'continent-label' : 'country-label';
+      el.textContent = g.name;
+      var marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat(g.coord).addTo(map);
+      geoMarkers.push({ el: el, type: g.type, marker: marker });
+    });
+    applyGeoLabelZoom();
+    map.on('zoom', applyGeoLabelZoom);
+  }
+
+  function applyGeoLabelZoom() {
+    var z = map.getZoom();
+    geoMarkers.forEach(function (g) {
+      if (g.type === 'country') g.el.style.display = z >= 2.8 ? '' : 'none';
     });
   }
 

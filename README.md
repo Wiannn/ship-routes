@@ -92,7 +92,7 @@ GET https://api.shipxy.com/apicall/v3/GetShipTrack?key=<Key>&mmsi=<MMSI>&start_t
 - MapLibre GL 资源走 npmmirror（国内访问快）
 - 原生 HTML / CSS / JavaScript，无框架、无打包
 
-> 底图为 WGS84 坐标系，与 AIS 轨迹一致；页面只保留航线相关的标签（起点、目的港、经停港、咽喉要道），不显示底图地名。
+> 底图为 WGS84 坐标系，与 AIS 轨迹一致；底图不显示任何地名，页面自绘大洲（常显）与国家（放大后显示）标签，以及航线相关的起点、目的港、经停港、咽喉要道。
 
 ## 目录结构
 
