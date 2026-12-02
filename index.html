@@ -240,6 +240,25 @@
     font-weight: 400;
     color: #8892a4;
   }
+  .ship-cands { margin-top: 9px; }
+  .cand {
+    padding: 7px 9px;
+    border: 1px solid #e3e8f0;
+    border-radius: 8px;
+    background: #fff;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .cand + .cand { margin-top: 5px; }
+  .cand:hover { border-color: #c9d9ff; background: #f5f8ff; }
+  .cand-name { color: #1a2230; font-weight: 600; }
+  .cand-name span {
+    margin-left: 4px;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: #8892a4;
+  }
+  .cand-meta { margin-top: 2px; font-size: 10.5px; color: #96a0b0; }
   .ship-grid {
     margin-top: 7px;
     display: grid;
@@ -324,16 +343,27 @@
     white-space: nowrap;
   }
   .track-item .track-meta { color: #96a0b0; flex-shrink: 0; }
+  .track-item.editing { background: #eef3ff; border-radius: 6px; }
+  .track-actions { display: flex; gap: 6px; flex-shrink: 0; }
   .track-item button {
     border: 0;
     background: none;
     padding: 0;
-    color: #b9c2d0;
+    color: #7b8698;
     font-family: inherit;
     font-size: 11px;
     cursor: pointer;
   }
-  .track-item button:hover { color: #c0392b; }
+  .track-item button:hover { color: #2a5be0; }
+  .track-item button[data-del]:hover { color: #c0392b; }
+  .trim-point {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid #2a5be0;
+    box-shadow: 0 0 0 3px rgba(42,91,224,.18);
+  }
 
   @media (max-width: 720px) {
     #app { flex-direction: column; }
@@ -364,7 +394,7 @@
     <section class="ship-box">
       <h2>船舶定位<button id="shipRefresh" type="button" disabled>刷新</button></h2>
       <div class="ship-row">
-        <input id="shipMmsi" type="text" inputmode="numeric" maxlength="9" placeholder="MMSI（9 位数字）" autocomplete="off">
+        <input id="shipMmsi" type="text" placeholder="船名 或 9 位 MMSI" autocomplete="off">
         <button id="shipSearch" type="button">查询</button>
       </div>
       <div class="ship-row">
@@ -506,6 +536,15 @@
       chokes: ['台湾海峡'],
       calls: [{ name: '宁波', coord: [121.85, 29.90] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [108.5, 10.0], [107.5, 16.0], [106.9, 19.5], [106.75, 20.86]]
+    },
+    {
+      id: 'busan',
+      name: '釜山',
+      country: '韩国',
+      dest: [129.04, 35.10],
+      chokes: [],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }],
+      via: [[122.85, 30.25], [124.6, 31.6], [126.4, 33.0], [128.0, 34.3], [129.04, 35.10]]
     }
   ];
 
@@ -566,7 +605,20 @@
   function initMap() {
     map = new maplibregl.Map({
       container: 'map',
-      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+      /* 中文标注底图：Wikimedia OSM，WGS84，和 AIS 轨迹对得齐 */
+      style: {
+        version: 8,
+        sources: {
+          basemap: {
+            type: 'raster',
+            tiles: ['https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 19,
+            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Wikimedia'
+          }
+        },
+        layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
+      },
       center: [105, 12],
       zoom: 2.1,
       attributionControl: { compact: true }
@@ -618,6 +670,7 @@
       drawChokes();
       renderRoute(true);
       syncTracks();
+      bindTrackEditEvents();
     });
   }
 
@@ -702,7 +755,7 @@
     var box = document.getElementById('routeList');
     var html = ROUTES.map(function (route) {
       var nm = pathNm(buildPath(route, originKey));
-      var chokeText = route.chokes.length ? route.chokes.join(' · ') : '跨太平洋直达，不经海峡';
+      var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
       var callText = route.calls && route.calls.length
         ? '经停 ' + route.calls.map(function (c) { return c.name; }).join(' · ')
         : '直达';
@@ -740,6 +793,7 @@
   /* ================= 船舶定位 ================= */
 
   var SHIP_API = 'https://api.shipxy.com/apicall/v3/GetSingleShip';
+  var SEARCH_API = 'https://api.shipxy.com/apicall/v3/SearchShip';
   var SHIP_REFRESH_MS = 10 * 60 * 1000;
 
   /* localStorage 在 file:// 下可能被禁用，包一层避免报错 */
@@ -872,11 +926,62 @@
       });
   }
 
-  document.getElementById('shipSearch').addEventListener('click', function () {
-    queryShip(elMmsi.value.trim());
-  });
+  /* 船名/呼号/IMO 模糊搜索，不消耗位置与轨迹配额 */
+  function renderCandidates(list) {
+    elResult.innerHTML = '<div class="ship-cands">' + list.map(function (s) {
+      var cn = s.ship_cnname || '';
+      var en = s.ship_name || '';
+      var title = cn || en || ('MMSI ' + s.mmsi);
+      return '<div class="cand" data-mmsi="' + s.mmsi + '">' +
+        '<div class="cand-name">' + esc(title) + (cn && en ? '<span>' + esc(en) + '</span>' : '') + '</div>' +
+        '<div class="cand-meta">MMSI ' + s.mmsi +
+        (s.last_time ? ' · AIS ' + esc(s.last_time) : '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function searchShip(keyword) {
+    var key = saveKey();
+    if (!key) { setMsg('请先填写船讯网 API key'); elKey.focus(); return; }
+
+    setMsg('搜索中…', true);
+    fetch(SEARCH_API + '?key=' + encodeURIComponent(key) +
+          '&keywords=' + encodeURIComponent(keyword) + '&max=10')
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.status !== 0) {
+          var tips = { 9: 'API key 不存在', 14: '该 key 未绑定当前域名（' + location.hostname + '）' };
+          setMsg(tips[res.status] || ('搜索失败：' + (res.msg || ('status ' + res.status))));
+          return;
+        }
+        var list = res.data || [];
+        if (!list.length) {
+          elResult.innerHTML = '';
+          setMsg('没有找到匹配的船舶，换个船名试试');
+          return;
+        }
+        setMsg('找到 ' + list.length + ' 条，选择一条查看位置', true);
+        renderCandidates(list);
+      })
+      .catch(function () { setMsg('搜索请求失败，请检查网络'); });
+  }
+
+  function doSearch() {
+    var kw = elMmsi.value.trim();
+    if (!kw) { setMsg('请输入船名或 9 位 MMSI'); return; }
+    if (/^\d{9}$/.test(kw)) queryShip(kw);
+    else searchShip(kw);
+  }
+
+  document.getElementById('shipSearch').addEventListener('click', doSearch);
   elMmsi.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') queryShip(elMmsi.value.trim());
+    if (e.key === 'Enter') doSearch();
+  });
+  elResult.addEventListener('click', function (e) {
+    var item = e.target.closest('.cand');
+    if (!item) return;
+    elMmsi.value = item.dataset.mmsi;
+    elResult.innerHTML = '';
+    queryShip(item.dataset.mmsi);
   });
   elKey.addEventListener('change', saveKey);
   elKey.addEventListener('keydown', function (e) {
@@ -892,6 +997,9 @@
 
   var savedTracks = [];
   var trackVisible = {};
+  var editMode = null;   // { id, type: 'trim' | 'erase', first }
+  var trimMarkers = [];
+  var erasing = false;
 
   var elStart = document.getElementById('trackStart');
   var elEnd = document.getElementById('trackEnd');
@@ -919,13 +1027,31 @@
     }
   }
 
+  function normalizeTrack(t) {
+    if (!t.segments) t.segments = (t.points && t.points.length) ? [t.points] : [];
+    delete t.points;
+    return t;
+  }
+
+  function trackPointCount(t) {
+    return (t.segments || []).reduce(function (n, s) { return n + s.length; }, 0);
+  }
+
   function renderTrackList() {
     elTrackList.innerHTML = savedTracks.map(function (t) {
       var on = trackVisible[t.id] !== false;
-      return '<div class="track-item"><label><input type="checkbox" data-toggle="' + t.id + '"' +
-        (on ? ' checked' : '') + '><span>' + esc(t.name || t.mmsi) + '</span></label>' +
-        '<span class="track-meta">' + (t.points ? t.points.length : 0) + ' 点</span>' +
-        '<button type="button" data-del="' + t.id + '">删除</button></div>';
+      var busy = editMode && editMode.id === t.id;
+      return '<div class="track-item' + (busy ? ' editing' : '') + '">' +
+        '<label><input type="checkbox" data-toggle="' + t.id + '"' + (on ? ' checked' : '') + '>' +
+        '<span data-rename="' + t.id + '" title="点击重命名">' + esc(t.name || t.mmsi) + '</span></label>' +
+        '<span class="track-meta">' + trackPointCount(t) + ' 点</span>' +
+        '<span class="track-actions">' +
+        '<button type="button" data-trim="' + t.id + '">' +
+        (busy && editMode.type === 'trim' ? '取消' : '裁剪') + '</button>' +
+        '<button type="button" data-erase="' + t.id + '">' +
+        (busy && editMode.type === 'erase' ? '结束' : '擦除') + '</button>' +
+        '<button type="button" data-del="' + t.id + '">删</button>' +
+        '</span></div>';
     }).join('');
   }
 
@@ -933,14 +1059,14 @@
     if (!map || !map.getSource || !map.getSource('tracks')) return;
     var feats = [];
     savedTracks.forEach(function (t, i) {
-      if (trackVisible[t.id] === false || !t.points || t.points.length < 2) return;
+      if (trackVisible[t.id] === false) return;
+      var lines = (t.segments || []).filter(function (s) { return s.length >= 2; })
+        .map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); });
+      if (!lines.length) return;
       feats.push({
         type: 'Feature',
         properties: { color: t.color || TRACK_COLORS[i % TRACK_COLORS.length] },
-        geometry: {
-          type: 'LineString',
-          coordinates: t.points.map(function (p) { return [p[0], p[1]]; })
-        }
+        geometry: { type: 'MultiLineString', coordinates: lines }
       });
     });
     map.getSource('tracks').setData({ type: 'FeatureCollection', features: feats });
@@ -952,6 +1078,7 @@
     if (raw) {
       try { savedTracks = JSON.parse(raw) || []; } catch (e) { savedTracks = []; }
     }
+    savedTracks.forEach(normalizeTrack);
     renderTrackList();
 
     fetch('data/tracks.json', { cache: 'no-store' })
@@ -962,10 +1089,11 @@
         savedTracks.forEach(function (t) { ids[t.id] = true; });
         var added = 0;
         list.forEach(function (t) {
-          if (t && t.id && !ids[t.id] && Array.isArray(t.points)) {
-            savedTracks.push(t);
-            added++;
-          }
+          if (!t || !t.id || ids[t.id]) return;
+          normalizeTrack(t);
+          if (!Array.isArray(t.segments) || trackPointCount(t) < 2) return;
+          savedTracks.push(t);
+          added++;
         });
         if (added) { renderTrackList(); syncTracks(); }
       })
@@ -984,6 +1112,8 @@
   function addTrack(t) {
     t.id = 't' + Date.now();
     t.color = TRACK_COLORS[savedTracks.length % TRACK_COLORS.length];
+    t.segments = [t.points];
+    delete t.points;
     savedTracks.push(t);
     trackVisible[t.id] = true;
     persistTracks();
@@ -996,9 +1126,169 @@
     map.fitBounds(bboxOf(pts), { padding: 60, duration: 800 });
   }
 
+  /* ---------- 轨迹管理：重命名 / 裁剪 / 擦除 ---------- */
+
+  function findTrack(id) {
+    return savedTracks.filter(function (t) { return t.id === id; })[0];
+  }
+
+  function clearTrimMarkers() {
+    trimMarkers.forEach(function (m) { m.remove(); });
+    trimMarkers = [];
+  }
+
+  function exitEdit() {
+    if (!editMode) return;
+    editMode = null;
+    clearTrimMarkers();
+    if (map) {
+      map.dragPan.enable();
+      map.doubleClickZoom.enable();
+      map.getCanvas().style.cursor = '';
+    }
+    renderTrackList();
+  }
+
+  function enterEdit(id, type) {
+    if (editMode && editMode.id === id && editMode.type === type) {
+      exitEdit();
+      setMsg('');
+      return;
+    }
+    exitEdit();
+    var t = findTrack(id);
+    if (!t) return;
+
+    trackVisible[id] = true;
+    editMode = { id: id, type: type, first: null };
+
+    if (type === 'erase') {
+      map.dragPan.disable();
+      map.doubleClickZoom.disable();
+      map.getCanvas().style.cursor = 'crosshair';
+      setMsg('擦除中：按住鼠标拖过不要的航段，松手保存', true);
+    } else {
+      setMsg('裁剪中：依次点击航迹上的起点和终点，保留中间部分', true);
+    }
+    syncTracks();
+    renderTrackList();
+  }
+
+  function flatPoints(t) {
+    var out = [];
+    (t.segments || []).forEach(function (s) {
+      s.forEach(function (p) { out.push(p); });
+    });
+    return out;
+  }
+
+  function nearestTrackPoint(lngLat) {
+    var t = findTrack(editMode.id);
+    if (!t) return null;
+    var p = map.project(lngLat);
+    var best = null;
+    flatPoints(t).forEach(function (pt) {
+      var q = map.project([pt[0], pt[1]]);
+      var d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y));
+      if (d <= 30 && (!best || d < best.d)) best = { d: d, lng: pt[0], lat: pt[1] };
+    });
+    return best;
+  }
+
+  function handleTrimClick(e) {
+    var hit = nearestTrackPoint(e.lngLat);
+    if (!hit) { setMsg('请点击航迹线上的点', true); return; }
+
+    if (!editMode.first) {
+      editMode.first = [hit.lng, hit.lat];
+      var el = document.createElement('div');
+      el.className = 'trim-point';
+      trimMarkers.push(new maplibregl.Marker({ element: el, anchor: 'center' })
+        .setLngLat(editMode.first).addTo(map));
+      setMsg('已标记起点，再点击终点', true);
+      return;
+    }
+
+    var t = findTrack(editMode.id);
+    var pts = flatPoints(t);
+    var a = -1;
+    var b = -1;
+    for (var i = 0; i < pts.length; i++) {
+      if (a < 0 && pts[i][0] === editMode.first[0] && pts[i][1] === editMode.first[1]) a = i;
+      if (pts[i][0] === hit.lng && pts[i][1] === hit.lat) b = i;
+    }
+    if (a < 0 || b < 0 || Math.abs(a - b) < 2) {
+      setMsg('起终点无效，请重新选择', true);
+      return;
+    }
+
+    var from = Math.min(a, b);
+    var to = Math.max(a, b);
+    t.segments = [pts.slice(from, to + 1)];
+    persistTracks();
+    exitEdit();
+    syncTracks();
+    setMsg('已裁剪，保留 ' + (to - from + 1) + ' 个点', true);
+  }
+
+  function eraseAt(point) {
+    var t = findTrack(editMode.id);
+    if (!t) return;
+    var R = 12;
+    var changed = false;
+    var next = [];
+    t.segments.forEach(function (seg) {
+      var run = [];
+      seg.forEach(function (pt) {
+        var q = map.project([pt[0], pt[1]]);
+        var dx = q.x - point.x;
+        var dy = q.y - point.y;
+        if (dx * dx + dy * dy <= R * R) {
+          changed = true;
+          if (run.length >= 2) next.push(run);
+          run = [];
+        } else {
+          run.push(pt);
+        }
+      });
+      if (run.length >= 2) next.push(run);
+    });
+    if (!changed) return;
+    t.segments = next;
+    syncTracks();
+  }
+
+  function bindTrackEditEvents() {
+    map.on('mousedown', function (e) {
+      if (!editMode || editMode.type !== 'erase') return;
+      erasing = true;
+      eraseAt(e.point);
+    });
+    map.on('mousemove', function (e) {
+      if (erasing) eraseAt(e.point);
+    });
+    map.on('mouseup', function () {
+      if (!erasing) return;
+      erasing = false;
+      persistTracks();
+      renderTrackList();
+    });
+    map.on('click', function (e) {
+      if (!editMode || editMode.type !== 'trim') return;
+      handleTrimClick(e);
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && editMode) {
+      exitEdit();
+      setMsg('');
+    }
+  });
+
   function queryTrack() {
     var mmsi = elMmsi.value.trim();
-    if (!/^\d{9}$/.test(mmsi)) { setMsg('请输入 9 位数字 MMSI'); return; }
+    if (!/^\d{9}$/.test(mmsi)) { setMsg('请先搜索船名并选中一条船（或填 9 位 MMSI）'); return; }
     var key = saveKey();
     if (!key) { setMsg('请先填写船讯网 API key'); elKey.focus(); return; }
     var s = elStart.value;
@@ -1060,8 +1350,29 @@
   });
 
   elTrackList.addEventListener('click', function (e) {
+    var renameId = e.target.dataset.rename;
+    if (renameId) {
+      e.preventDefault();
+      var rt = findTrack(renameId);
+      if (!rt) return;
+      var name = window.prompt('重命名轨迹', rt.name || rt.mmsi);
+      if (name && name.trim()) {
+        rt.name = name.trim();
+        persistTracks();
+        renderTrackList();
+      }
+      return;
+    }
+
+    var trimId = e.target.dataset.trim;
+    if (trimId) { enterEdit(trimId, 'trim'); return; }
+
+    var eraseId = e.target.dataset.erase;
+    if (eraseId) { enterEdit(eraseId, 'erase'); return; }
+
     var id = e.target.dataset.del;
     if (!id) return;
+    if (editMode && editMode.id === id) exitEdit();
     savedTracks = savedTracks.filter(function (t) { return t.id !== id; });
     delete trackVisible[id];
     persistTracks();
@@ -1095,7 +1406,9 @@
         savedTracks.forEach(function (t) { ids[t.id] = true; });
         var added = 0;
         list.forEach(function (t) {
-          if (!t || !Array.isArray(t.points) || t.points.length < 2) return;
+          if (!t) return;
+          normalizeTrack(t);
+          if (!Array.isArray(t.segments) || trackPointCount(t) < 2) return;
           if (!t.id || ids[t.id]) t.id = 't' + Date.now() + '_' + added;
           savedTracks.push(t);
           trackVisible[t.id] = true;
