@@ -81,7 +81,7 @@ GET https://api.shipxy.com/apicall/v3/GetShipTrack?key=<Key>&mmsi=<MMSI>&start_t
 | --- | --- |
 | `ORIGINS` | 起点港口坐标、出港引导航段（`lead`） |
 | `CHOKES` | 咽喉要道名称与标注坐标 |
-| `ROUTES` | 航线列表：目的港坐标、途经航路点（`via`）、经过的咽喉要道（`chokes`）、中途挂靠港（`calls`） |
+| `ROUTES` | 航线列表：目的港中文名与英文名（`name` / `en`）、目的港坐标、途经航路点（`via`）、经过的咽喉要道（`chokes`）、中途挂靠港（`calls`） |
 
 新增航线只需在 `ROUTES` 中追加一项，`id` 唯一即可；`chokes` 中的名称需与 `CHOKES` 中的 `name` 一致才会高亮；`calls` 为可选的挂靠港数组（`{ name, coord }`），仅作标注，不影响距离计算。
 

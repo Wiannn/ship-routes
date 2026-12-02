@@ -85,6 +85,14 @@
     font-size: 13.5px;
     font-weight: 600;
   }
+  .route-name em {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: #96a0b0;
+    margin-left: 4px;
+    letter-spacing: .2px;
+  }
   .route-nm {
     font-size: 12px;
     color: #2a5be0;
@@ -475,6 +483,7 @@
     {
       id: 'singapore',
       name: '新加坡',
+      en: 'SINGAPORE',
       country: '新加坡',
       dest: [103.85, 1.29],
       chokes: ['台湾海峡'],
@@ -484,6 +493,7 @@
     {
       id: 'portklang',
       name: '巴生港',
+      en: 'PORT KLANG',
       country: '马来西亚',
       dest: [101.40, 3.00],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡'],
@@ -493,6 +503,7 @@
     {
       id: 'jebelali',
       name: '杰贝阿里',
+      en: 'JEBEL ALI',
       country: '阿联酋',
       dest: [55.06, 25.01],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '霍尔木兹海峡'],
@@ -502,6 +513,7 @@
     {
       id: 'rotterdam',
       name: '鹿特丹',
+      en: 'ROTTERDAM',
       country: '荷兰',
       dest: [4.14, 51.95],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '曼德海峡', '苏伊士运河', '直布罗陀海峡'],
@@ -511,6 +523,7 @@
     {
       id: 'losangeles',
       name: '洛杉矶',
+      en: 'LOS ANGELES',
       country: '美国',
       dest: [-118.27, 33.74],
       chokes: [],
@@ -520,6 +533,7 @@
     {
       id: 'newyork',
       name: '纽约',
+      en: 'NEW YORK',
       country: '美国',
       dest: [-74.04, 40.67],
       chokes: ['巴拿马运河'],
@@ -529,6 +543,7 @@
     {
       id: 'sydney',
       name: '悉尼',
+      en: 'SYDNEY',
       country: '澳大利亚',
       dest: [151.21, -33.86],
       chokes: ['龙目海峡'],
@@ -538,6 +553,7 @@
     {
       id: 'lagos',
       name: '拉各斯',
+      en: 'LAGOS',
       country: '尼日利亚',
       dest: [3.39, 6.45],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '好望角'],
@@ -547,6 +563,7 @@
     {
       id: 'haiphong',
       name: '海防',
+      en: 'HAI PHONG',
       country: '越南',
       dest: [106.75, 20.86],
       chokes: ['台湾海峡'],
@@ -556,6 +573,7 @@
     {
       id: 'busan',
       name: '釜山',
+      en: 'BUSAN',
       country: '韩国',
       dest: [129.04, 35.10],
       chokes: [],
@@ -565,6 +583,7 @@
     {
       id: 'danang',
       name: '岘港',
+      en: 'DA NANG',
       country: '越南',
       dest: [108.22, 16.08],
       chokes: ['台湾海峡'],
@@ -749,7 +768,7 @@
 
     var elDest = document.createElement('div');
     elDest.className = 'port-label';
-    elDest.textContent = route.name;
+    elDest.textContent = route.en ? route.name + ' · ' + route.en : route.name;
     portMarkers.push(new maplibregl.Marker({ element: elDest, anchor: 'bottom', offset: [0, -8] })
       .setLngLat(route.dest).addTo(map));
   }
@@ -780,7 +799,8 @@
         ? '经停 ' + route.calls.map(function (c) { return c.name; }).join(' · ')
         : '直达';
       return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
-        '<div class="route-name"><span>' + route.name + '</span>' +
+        '<div class="route-name"><span>' + route.name +
+        (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
         '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
         '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
         '<div class="route-calls">' + callText + '</div>' +
