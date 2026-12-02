@@ -88,11 +88,11 @@ GET https://api.shipxy.com/apicall/v3/GetShipTrack?key=<Key>&mmsi=<MMSI>&start_t
 ## 技术栈
 
 - [MapLibre GL JS](https://maplibre.org/) 4.7.1
-- 高德栅格底图（中文标注，国内访问快）
+- CARTO Positron 矢量底图，加载后移除全部地名标注层，只保留海岸线与水陆底色
 - MapLibre GL 资源走 npmmirror（国内访问快）
 - 原生 HTML / CSS / JavaScript，无框架、无打包
 
-> 高德底图使用 GCJ-02 坐标系，而 AIS 轨迹与航路点是 WGS84，放大到港口级别时会有约几百米的整体偏移；航线走向学习不受影响。
+> 底图为 WGS84 坐标系，与 AIS 轨迹一致；页面只保留航线相关的标签（起点、目的港、经停港、咽喉要道），不显示底图地名。
 
 ## 目录结构
 

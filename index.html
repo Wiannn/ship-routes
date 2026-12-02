@@ -621,28 +621,18 @@
   function initMap() {
     map = new maplibregl.Map({
       container: 'map',
-      /* 中文标注底图：高德，国内访问快 */
-      style: {
-        version: 8,
-        sources: {
-          basemap: {
-            type: 'raster',
-            tiles: [
-              'https://webrd01.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-              'https://webrd02.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-              'https://webrd03.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-              'https://webrd04.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}'
-            ],
-            tileSize: 256,
-            maxzoom: 18,
-            attribution: '© 高德地图'
-          }
-        },
-        layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }]
-      },
+      /* 干净的矢量底图：加载后移除所有地名标注层，只留海岸线与水陆底色 */
+      style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
       center: [105, 12],
       zoom: 2.1,
       attributionControl: { compact: true }
+    });
+
+    map.on('style.load', function () {
+      /* 去掉底图的全部地名标注，避免喧宾夺主；地名由页面自己的标签承担 */
+      map.getStyle().layers.slice().forEach(function (layer) {
+        if (layer.type === 'symbol') map.removeLayer(layer.id);
+      });
     });
 
     map.on('load', function () {
