@@ -97,6 +97,12 @@
     color: #8892a4;
     line-height: 1.5;
   }
+  .route-calls {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #6b7a90;
+    line-height: 1.5;
+  }
   .panel-foot {
     padding: 12px 18px;
     border-top: 1px solid #eef1f6;
@@ -146,11 +152,200 @@
     box-shadow: 0 3px 10px rgba(42,91,224,.35);
   }
   .port-label.origin { background: #0a8f5c; box-shadow: 0 3px 10px rgba(10,143,92,.35); }
+  .call-label {
+    font-size: 10.5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.94);
+    border: 1px solid #c9d9ff;
+    color: #2a5be0;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 4px rgba(16,24,40,.06);
+  }
+
+  /* ---------- 船舶查询 ---------- */
+  .ship-box {
+    padding: 12px 14px 14px;
+    border-top: 1px solid #eef1f6;
+  }
+  .ship-box h2 {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2b3648;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .ship-box h2 button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: #2a5be0;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .ship-box h2 button:disabled { color: #b9c2d0; cursor: default; }
+  .ship-row { display: flex; gap: 6px; }
+  .ship-row + .ship-row { margin-top: 6px; }
+  .ship-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 9px;
+    border: 1px solid #dfe5ef;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #1a2230;
+  }
+  .ship-row input:focus { outline: none; border-color: #2a5be0; }
+  .ship-row input::placeholder { color: #aab3c2; }
+  .ship-row button {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: #2a5be0;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .ship-row button:disabled { opacity: .5; cursor: default; }
+  .ship-msg {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #c0392b;
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .ship-msg.ok { color: #0a8f5c; }
+  .ship-card {
+    margin-top: 9px;
+    padding: 10px 11px;
+    background: #f7f9fd;
+    border: 1px solid #e3e8f0;
+    border-radius: 9px;
+  }
+  .ship-card h3 {
+    margin: 0;
+    font-size: 13px;
+    color: #1a2230;
+  }
+  .ship-card h3 span {
+    margin-left: 4px;
+    font-size: 10.5px;
+    font-weight: 400;
+    color: #8892a4;
+  }
+  .ship-grid {
+    margin-top: 7px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 8px;
+    font-size: 11.5px;
+    color: #4a5568;
+  }
+  .ship-grid b {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #96a0b0;
+  }
+  .ship-marker { width: 24px; height: 24px; }
+  .ship-marker svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 4px rgba(16,24,40,.3)); }
+
+  .track-box {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #e3e8f0;
+  }
+  .track-box h2 {
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2b3648;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .h2-actions { display: flex; gap: 10px; }
+  .h2-actions button {
+    border: 0;
+    padding: 0;
+    background: none;
+    color: #2a5be0;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .track-dates {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #8892a4;
+  }
+  .track-dates input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 7px;
+    border: 1px solid #dfe5ef;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 11.5px;
+    color: #1a2230;
+  }
+  .track-dates input:focus { outline: none; border-color: #2a5be0; }
+  .ship-row button.wide { width: 100%; }
+  .track-list { margin-top: 8px; }
+  .track-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 0;
+    font-size: 11.5px;
+    color: #4a5568;
+  }
+  .track-item label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .track-item label span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track-item .track-meta { color: #96a0b0; flex-shrink: 0; }
+  .track-item button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: #b9c2d0;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .track-item button:hover { color: #c0392b; }
 
   @media (max-width: 720px) {
     #app { flex-direction: column; }
-    #panel { width: 100%; height: 46%; border-right: 0; border-bottom: 1px solid #e3e8f0; }
-    #map { height: 54%; }
+    #panel {
+      width: 100%;
+      height: 62%;
+      overflow-y: auto;
+      border-right: 0;
+      border-bottom: 1px solid #e3e8f0;
+    }
+    #routeList { flex: 0 0 auto; max-height: 28vh; }
+    #map { height: 38%; }
   }
 </style>
 </head>
@@ -166,6 +361,34 @@
       </div>
     </div>
     <div id="routeList"></div>
+    <section class="ship-box">
+      <h2>船舶定位<button id="shipRefresh" type="button" disabled>刷新</button></h2>
+      <div class="ship-row">
+        <input id="shipMmsi" type="text" inputmode="numeric" maxlength="9" placeholder="MMSI（9 位数字）" autocomplete="off">
+        <button id="shipSearch" type="button">查询</button>
+      </div>
+      <div class="ship-row">
+        <input id="shipKey" type="password" placeholder="船讯网 API key（仅保存在本机）" autocomplete="off">
+      </div>
+      <div id="shipMsg" class="ship-msg"></div>
+      <div id="shipResult"></div>
+      <div class="track-box">
+        <h2>轨迹复刻<span class="h2-actions">
+          <button id="trackImport" type="button">导入</button>
+          <button id="trackExport" type="button">导出</button>
+        </span></h2>
+        <div class="track-dates">
+          <input id="trackStart" type="date" aria-label="开始日期">
+          <span>至</span>
+          <input id="trackEnd" type="date" aria-label="结束日期">
+        </div>
+        <div class="ship-row">
+          <button id="trackQuery" type="button" class="wide">查询并保存轨迹</button>
+        </div>
+        <div id="trackList" class="track-list"></div>
+        <input id="trackFile" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
     <div class="panel-foot">
       距离按航路点估算，用于示意，不等于船司实际航迹或报价里程。
     </div>
@@ -209,6 +432,7 @@
       country: '新加坡',
       dest: [103.85, 1.29],
       chokes: ['台湾海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '厦门', coord: [118.08, 24.48] }, { name: '蛇口', coord: [113.92, 22.48] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.4, 1.5], [103.85, 1.29]]
     },
     {
@@ -217,6 +441,7 @@
       country: '马来西亚',
       dest: [101.40, 3.00],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '厦门', coord: [118.08, 24.48] }, { name: '蛇口', coord: [113.92, 22.48] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.4, 1.5], [103.5, 1.3], [102.5, 2.0], [101.40, 3.00]]
     },
     {
@@ -225,6 +450,7 @@
       country: '阿联酋',
       dest: [55.06, 25.01],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '霍尔木兹海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '蛇口', coord: [113.92, 22.48] }, { name: '新加坡', coord: [103.85, 1.29] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [90.0, 6.0], [75.0, 8.0], [62.0, 12.0], [59.0, 22.0], [57.0, 24.5], [56.5, 25.5], [55.06, 25.01]]
     },
     {
@@ -233,6 +459,7 @@
       country: '荷兰',
       dest: [4.14, 51.95],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '曼德海峡', '苏伊士运河', '直布罗陀海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '蛇口', coord: [113.92, 22.48] }, { name: '新加坡', coord: [103.85, 1.29] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [85.0, 6.0], [70.0, 8.0], [55.0, 12.0], [45.0, 13.5], [43.4, 12.6], [41.5, 15.0], [38.5, 20.0], [35.5, 25.0], [32.6, 30.0], [32.3, 32.5], [28.0, 33.5], [20.0, 36.0], [12.0, 37.5], [5.0, 36.5], [-5.6, 35.9], [-9.5, 38.0], [-9.5, 43.0], [-6.0, 48.0], [-4.0, 49.5], [0.0, 50.5], [2.5, 51.2], [4.14, 51.95]]
     },
     {
@@ -241,6 +468,7 @@
       country: '美国',
       dest: [-118.27, 33.74],
       chokes: [],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '釜山', coord: [129.04, 35.10] }],
       via: [[122.85, 30.25], [130.0, 33.0], [145.0, 36.0], [165.0, 38.0], [-175.0, 36.0], [-150.0, 34.0], [-130.0, 33.5], [-118.27, 33.74]]
     },
     {
@@ -249,6 +477,7 @@
       country: '美国',
       dest: [-74.04, 40.67],
       chokes: ['巴拿马运河'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '釜山', coord: [129.04, 35.10] }],
       via: [[122.85, 30.25], [130.0, 33.0], [150.0, 36.0], [170.0, 38.0], [-175.0, 36.0], [-150.0, 30.0], [-120.0, 20.0], [-95.0, 12.0], [-79.6, 9.0], [-79.9, 9.4], [-76.0, 10.5], [-73.0, 15.0], [-72.0, 20.0], [-75.0, 25.0], [-76.0, 30.0], [-72.0, 35.0], [-74.04, 40.67]]
     },
     {
@@ -257,6 +486,7 @@
       country: '澳大利亚',
       dest: [151.21, -33.86],
       chokes: ['龙目海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '蛇口', coord: [113.92, 22.48] }],
       via: [[122.85, 30.25], [120.0, 25.0], [118.0, 18.0], [118.0, 10.0], [119.0, 0.0], [119.0, -8.0], [115.8, -8.5], [114.0, -20.0], [114.0, -32.0], [130.0, -35.0], [145.0, -36.0], [150.0, -34.5], [151.21, -33.86]]
     },
     {
@@ -265,6 +495,7 @@
       country: '尼日利亚',
       dest: [3.39, 6.45],
       chokes: ['台湾海峡', '新加坡海峡', '马六甲海峡', '好望角'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }, { name: '蛇口', coord: [113.92, 22.48] }, { name: '新加坡', coord: [103.85, 1.29] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [106.5, 5.0], [104.0, 2.5], [97.5, 5.5], [85.0, 6.0], [70.0, 8.0], [55.0, 12.0], [42.0, -5.0], [38.0, -20.0], [20.0, -34.5], [18.5, -34.5], [15.0, -30.0], [10.0, -20.0], [5.0, -10.0], [3.0, 0.0], [3.0, 3.0], [3.39, 6.45]]
     },
     {
@@ -273,6 +504,7 @@
       country: '越南',
       dest: [106.75, 20.86],
       chokes: ['台湾海峡'],
+      calls: [{ name: '宁波', coord: [121.85, 29.90] }],
       via: [[122.85, 30.25], [119.6, 24.3], [115.0, 20.0], [112.0, 13.0], [108.5, 10.0], [107.5, 16.0], [106.9, 19.5], [106.75, 20.86]]
     }
   ];
@@ -369,8 +601,23 @@
         }
       });
 
+      /* 复刻轨迹：单独一层，画在示意航线之上 */
+      map.addSource('tracks', { type: 'geojson', data: emptyFC() });
+      map.addLayer({
+        id: 'tracks-line',
+        type: 'line',
+        source: 'tracks',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['get', 'color'],
+          'line-width': 2,
+          'line-opacity': 0.85
+        }
+      });
+
       drawChokes();
       renderRoute(true);
+      syncTracks();
     });
   }
 
@@ -408,6 +655,7 @@
     });
 
     updatePortMarkers(route, pts);
+    updateCallMarkers(route);
 
     if (fit) {
       map.fitBounds(bboxOf(pts), { padding: { top: 60, bottom: 60, left: 60, right: 60 }, duration: 700 });
@@ -433,6 +681,21 @@
       .setLngLat(route.dest).addTo(map));
   }
 
+  /* 中途挂靠港：仅显示当前航线的经停港 */
+  var callMarkers = [];
+  function updateCallMarkers(route) {
+    callMarkers.forEach(function (m) { m.remove(); });
+    callMarkers = [];
+
+    (route.calls || []).forEach(function (c) {
+      var el = document.createElement('div');
+      el.className = 'call-label';
+      el.textContent = c.name;
+      callMarkers.push(new maplibregl.Marker({ element: el, anchor: 'right', offset: [-8, 0] })
+        .setLngLat(c.coord).addTo(map));
+    });
+  }
+
   /* ================= 列表 ================= */
 
   function renderList() {
@@ -440,10 +703,14 @@
     var html = ROUTES.map(function (route) {
       var nm = pathNm(buildPath(route, originKey));
       var chokeText = route.chokes.length ? route.chokes.join(' · ') : '跨太平洋直达，不经海峡';
+      var callText = route.calls && route.calls.length
+        ? '经停 ' + route.calls.map(function (c) { return c.name; }).join(' · ')
+        : '直达';
       return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
         '<div class="route-name"><span>' + route.name + '</span>' +
         '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
         '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
+        '<div class="route-calls">' + callText + '</div>' +
         '</div>';
     }).join('');
     box.innerHTML = html;
@@ -470,10 +737,387 @@
     renderRoute(false);
   });
 
+  /* ================= 船舶定位 ================= */
+
+  var SHIP_API = 'https://api.shipxy.com/apicall/v3/GetSingleShip';
+  var SHIP_REFRESH_MS = 10 * 60 * 1000;
+
+  /* localStorage 在 file:// 下可能被禁用，包一层避免报错 */
+  function storeGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function storeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var shipKey = storeGet('shipxy_key');
+  var shipMmsi = '';
+  var shipName = '';
+  var shipMarker = null;
+  var shipTimer = null;
+
+  var elMmsi = document.getElementById('shipMmsi');
+  var elKey = document.getElementById('shipKey');
+  var elMsg = document.getElementById('shipMsg');
+  var elResult = document.getElementById('shipResult');
+  var elRefresh = document.getElementById('shipRefresh');
+
+  elKey.value = shipKey;
+  elMmsi.value = storeGet('shipxy_mmsi');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function setMsg(text, ok) {
+    elMsg.textContent = text || '';
+    elMsg.className = 'ship-msg' + (ok ? ' ok' : '');
+  }
+
+  function saveKey() {
+    var k = elKey.value.trim();
+    if (k !== shipKey) {
+      shipKey = k;
+      storeSet('shipxy_key', k);
+    }
+    return shipKey;
+  }
+
+  function fmtCoord(lat, lng) {
+    return Math.abs(lat).toFixed(2) + '°' + (lat >= 0 ? 'N' : 'S') + ' ' +
+      Math.abs(lng).toFixed(2) + '°' + (lng >= 0 ? 'E' : 'W');
+  }
+
+  function renderShipCard(d) {
+    var cn = d.ship_cnname || '';
+    var en = d.ship_name || '';
+    var title = cn || en || ('MMSI ' + d.mmsi);
+    var sub = cn && en ? en : '';
+    var rows = [
+      ['目的港', d.dest || '—'],
+      ['ETA', d.eta || '—'],
+      ['航速', d.sog >= 0 ? d.sog + ' kn' : '—'],
+      ['航迹向', d.cog >= 0 ? d.cog + '°' : '—'],
+      ['位置', d.lat != null && d.lng != null ? fmtCoord(d.lat, d.lng) : '—'],
+      ['AIS 更新', d.last_time || '—']
+    ];
+    elResult.innerHTML = '<div class="ship-card"><h3>' + esc(title) +
+      (sub ? '<span>' + esc(sub) + '</span>' : '') + '</h3><div class="ship-grid">' +
+      rows.map(function (r) { return '<div><b>' + r[0] + '</b>' + esc(r[1]) + '</div>'; }).join('') +
+      '</div></div>';
+  }
+
+  function drawShip(d) {
+    if (shipMarker) { shipMarker.remove(); shipMarker = null; }
+    var el = document.createElement('div');
+    el.className = 'ship-marker';
+    el.innerHTML = '<svg viewBox="0 0 24 24">' +
+      '<g transform="rotate(' + (d.cog >= 0 ? d.cog : 0) + ' 12 12)">' +
+      '<path d="M12 2 L18.5 20 L12 16.5 L5.5 20 Z" fill="#e0452b" stroke="#fff" ' +
+      'stroke-width="1.4" stroke-linejoin="round"/></g></svg>';
+    shipMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([d.lng, d.lat]).addTo(map);
+    map.easeTo({ center: [d.lng, d.lat], zoom: Math.max(map.getZoom(), 5), duration: 800 });
+  }
+
+  function startShipTimer() {
+    if (shipTimer) clearInterval(shipTimer);
+    shipTimer = setInterval(function () {
+      /* 页面不可见时不刷新，节省调用量 */
+      if (!document.hidden) queryShip(shipMmsi, true);
+    }, SHIP_REFRESH_MS);
+  }
+
+  function queryShip(mmsi, silent) {
+    if (!/^\d{9}$/.test(mmsi)) {
+      if (!silent) setMsg('请输入 9 位数字 MMSI');
+      return;
+    }
+    var key = saveKey();
+    if (!key) {
+      setMsg('请先填写船讯网 API key');
+      elKey.focus();
+      return;
+    }
+
+    shipMmsi = mmsi;
+    storeSet('shipxy_mmsi', mmsi);
+    if (!silent) setMsg('查询中…', true);
+    elRefresh.disabled = true;
+
+    fetch(SHIP_API + '?key=' + encodeURIComponent(key) + '&mmsi=' + mmsi)
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        elRefresh.disabled = false;
+        if (res.status !== 0) {
+          var tips = {
+            9: 'API key 不存在，请到船讯网控制台创建',
+            14: '该 key 未绑定当前域名（' + location.hostname + '），请在控制台调整'
+          };
+          setMsg(tips[res.status] || ('查询失败：' + (res.msg || ('status ' + res.status))));
+          return;
+        }
+        var d = res.data || {};
+        shipName = d.ship_cnname || d.ship_name || '';
+        renderShipCard(d);
+        setMsg('AIS 时间 ' + (d.last_time || '—'), true);
+        if (d.lat != null && d.lng != null) {
+          drawShip(d);
+          startShipTimer();
+        } else {
+          setMsg('该船暂无有效 AIS 位置');
+        }
+      })
+      .catch(function () {
+        elRefresh.disabled = false;
+        setMsg('请求失败：请检查网络，以及 key 是否绑定了 ' + location.hostname);
+      });
+  }
+
+  document.getElementById('shipSearch').addEventListener('click', function () {
+    queryShip(elMmsi.value.trim());
+  });
+  elMmsi.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') queryShip(elMmsi.value.trim());
+  });
+  elKey.addEventListener('change', saveKey);
+  elKey.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { saveKey(); setMsg('key 已保存到本机', true); }
+  });
+  elRefresh.addEventListener('click', function () { queryShip(shipMmsi); });
+
+  /* ================= 轨迹复刻 ================= */
+
+  var TRACK_API = 'https://api.shipxy.com/apicall/v3/GetShipTrack';
+  var TRACK_MAX_POINTS = 3000;
+  var TRACK_COLORS = ['#e0452b', '#0a8f5c', '#a35b00', '#7b3fd4', '#0f7c9c', '#c2185b'];
+
+  var savedTracks = [];
+  var trackVisible = {};
+
+  var elStart = document.getElementById('trackStart');
+  var elEnd = document.getElementById('trackEnd');
+  var elTrackList = document.getElementById('trackList');
+  var elTrackFile = document.getElementById('trackFile');
+  var elTrackBtn = document.getElementById('trackQuery');
+
+  function emptyFC() { return { type: 'FeatureCollection', features: [] }; }
+
+  function dateStr(offsetDays) {
+    var d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.getFullYear() + '-' +
+      ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  elStart.value = dateStr(-7);
+  elEnd.value = dateStr(0);
+
+  function persistTracks() {
+    try {
+      localStorage.setItem('shipxy_tracks', JSON.stringify(savedTracks));
+    } catch (e) {
+      setMsg('本机存储已满，请用“导出”保存轨迹 JSON');
+    }
+  }
+
+  function renderTrackList() {
+    elTrackList.innerHTML = savedTracks.map(function (t) {
+      var on = trackVisible[t.id] !== false;
+      return '<div class="track-item"><label><input type="checkbox" data-toggle="' + t.id + '"' +
+        (on ? ' checked' : '') + '><span>' + esc(t.name || t.mmsi) + '</span></label>' +
+        '<span class="track-meta">' + (t.points ? t.points.length : 0) + ' 点</span>' +
+        '<button type="button" data-del="' + t.id + '">删除</button></div>';
+    }).join('');
+  }
+
+  function syncTracks() {
+    if (!map || !map.getSource || !map.getSource('tracks')) return;
+    var feats = [];
+    savedTracks.forEach(function (t, i) {
+      if (trackVisible[t.id] === false || !t.points || t.points.length < 2) return;
+      feats.push({
+        type: 'Feature',
+        properties: { color: t.color || TRACK_COLORS[i % TRACK_COLORS.length] },
+        geometry: {
+          type: 'LineString',
+          coordinates: t.points.map(function (p) { return [p[0], p[1]]; })
+        }
+      });
+    });
+    map.getSource('tracks').setData({ type: 'FeatureCollection', features: feats });
+  }
+
+  /* 已提交到仓库的 data/tracks.json 也会被加载，静态页面即可永久显示 */
+  function loadSavedTracks() {
+    var raw = storeGet('shipxy_tracks');
+    if (raw) {
+      try { savedTracks = JSON.parse(raw) || []; } catch (e) { savedTracks = []; }
+    }
+    renderTrackList();
+
+    fetch('data/tracks.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (list) {
+        if (!Array.isArray(list) || !list.length) return;
+        var ids = {};
+        savedTracks.forEach(function (t) { ids[t.id] = true; });
+        var added = 0;
+        list.forEach(function (t) {
+          if (t && t.id && !ids[t.id] && Array.isArray(t.points)) {
+            savedTracks.push(t);
+            added++;
+          }
+        });
+        if (added) { renderTrackList(); syncTracks(); }
+      })
+      .catch(function () {});
+  }
+
+  function downsample(pts, max) {
+    if (pts.length <= max) return pts;
+    var step = Math.ceil(pts.length / max);
+    var out = [];
+    for (var i = 0; i < pts.length; i += step) out.push(pts[i]);
+    if (out[out.length - 1] !== pts[pts.length - 1]) out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  function addTrack(t) {
+    t.id = 't' + Date.now();
+    t.color = TRACK_COLORS[savedTracks.length % TRACK_COLORS.length];
+    savedTracks.push(t);
+    trackVisible[t.id] = true;
+    persistTracks();
+    renderTrackList();
+    syncTracks();
+  }
+
+  function fitTrack(pts) {
+    if (!map || !pts.length) return;
+    map.fitBounds(bboxOf(pts), { padding: 60, duration: 800 });
+  }
+
+  function queryTrack() {
+    var mmsi = elMmsi.value.trim();
+    if (!/^\d{9}$/.test(mmsi)) { setMsg('请输入 9 位数字 MMSI'); return; }
+    var key = saveKey();
+    if (!key) { setMsg('请先填写船讯网 API key'); elKey.focus(); return; }
+    var s = elStart.value;
+    var e = elEnd.value;
+    if (!s || !e) { setMsg('请选择起止日期'); return; }
+
+    var st = Math.floor(new Date(s + 'T00:00:00').getTime() / 1000);
+    var et = Math.floor(new Date(e + 'T23:59:59').getTime() / 1000);
+    if (et <= st) { setMsg('结束日期需晚于开始日期'); return; }
+
+    setMsg('查询轨迹中…（每天有配额）', true);
+    elTrackBtn.disabled = true;
+
+    fetch(TRACK_API + '?key=' + encodeURIComponent(key) + '&mmsi=' + mmsi +
+          '&start_time=' + st + '&end_time=' + et + '&output=1')
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        elTrackBtn.disabled = false;
+        if (res.status !== 0) {
+          var tips = { 9: 'API key 不存在', 14: '该 key 未绑定当前域名（' + location.hostname + '）' };
+          setMsg(tips[res.status] || ('查询失败：' + (res.msg || ('status ' + res.status))));
+          return;
+        }
+
+        var pts = [];
+        (res.data || []).forEach(function (p) {
+          if (typeof p.lat !== 'number' || typeof p.lng !== 'number') return;
+          var pt = [Math.round(p.lng * 1e5) / 1e5, Math.round(p.lat * 1e5) / 1e5, p.utc || 0];
+          var last = pts[pts.length - 1];
+          if (last && last[0] === pt[0] && last[1] === pt[1]) return;
+          pts.push(pt);
+        });
+        if (pts.length < 2) { setMsg('该时间段内没有可用轨迹'); return; }
+
+        var total = pts.length;
+        addTrack({
+          mmsi: mmsi,
+          name: (shipMmsi === mmsi && shipName) ? shipName : mmsi,
+          start: s,
+          end: e,
+          points: downsample(pts, TRACK_MAX_POINTS)
+        });
+        setMsg('已复刻 ' + total + ' 个轨迹点，本机共 ' + savedTracks.length + ' 条', true);
+        fitTrack(pts);
+      })
+      .catch(function () {
+        elTrackBtn.disabled = false;
+        setMsg('轨迹请求失败，请检查网络或当日配额');
+      });
+  }
+
+  elTrackBtn.addEventListener('click', queryTrack);
+
+  elTrackList.addEventListener('change', function (e) {
+    var id = e.target.dataset.toggle;
+    if (!id) return;
+    trackVisible[id] = e.target.checked;
+    syncTracks();
+  });
+
+  elTrackList.addEventListener('click', function (e) {
+    var id = e.target.dataset.del;
+    if (!id) return;
+    savedTracks = savedTracks.filter(function (t) { return t.id !== id; });
+    delete trackVisible[id];
+    persistTracks();
+    renderTrackList();
+    syncTracks();
+  });
+
+  document.getElementById('trackExport').addEventListener('click', function () {
+    if (!savedTracks.length) { setMsg('还没有已复刻的轨迹'); return; }
+    var blob = new Blob([JSON.stringify(savedTracks, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tracks.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  document.getElementById('trackImport').addEventListener('click', function () {
+    elTrackFile.click();
+  });
+
+  elTrackFile.addEventListener('change', function () {
+    var file = elTrackFile.files && elTrackFile.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var list = JSON.parse(reader.result);
+        if (!Array.isArray(list)) throw new Error('bad format');
+        var ids = {};
+        savedTracks.forEach(function (t) { ids[t.id] = true; });
+        var added = 0;
+        list.forEach(function (t) {
+          if (!t || !Array.isArray(t.points) || t.points.length < 2) return;
+          if (!t.id || ids[t.id]) t.id = 't' + Date.now() + '_' + added;
+          savedTracks.push(t);
+          trackVisible[t.id] = true;
+          added++;
+        });
+        persistTracks();
+        renderTrackList();
+        syncTracks();
+        setMsg('已导入 ' + added + ' 条轨迹', true);
+      } catch (err) {
+        setMsg('导入失败：不是有效的轨迹 JSON');
+      }
+      elTrackFile.value = '';
+    };
+    reader.readAsText(file);
+  });
+
   /* ================= 启动 ================= */
 
   renderList();
   initMap();
+  loadSavedTracks();
 })();
 </script>
 </body>
