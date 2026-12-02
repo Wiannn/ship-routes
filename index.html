@@ -1091,7 +1091,7 @@
 
   function renderTrackList() {
     elTrackList.innerHTML = savedTracks.map(function (t) {
-      var on = trackVisible[t.id] !== false;
+      var on = trackVisible[t.id] === true;
       var busy = editMode && editMode.id === t.id;
       return '<div class="track-item' + (busy ? ' editing' : '') + '">' +
         '<label><input type="checkbox" data-toggle="' + t.id + '"' + (on ? ' checked' : '') + '>' +
@@ -1111,7 +1111,7 @@
     if (!map || !map.getSource || !map.getSource('tracks')) return;
     var feats = [];
     savedTracks.forEach(function (t, i) {
-      if (trackVisible[t.id] === false) return;
+      if (trackVisible[t.id] !== true) return;
       var lines = (t.segments || []).filter(function (s) { return s.length >= 2; })
         .map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); });
       if (!lines.length) return;
@@ -1474,7 +1474,7 @@
           if (!Array.isArray(t.segments) || trackPointCount(t) < 2) return;
           if (!t.id || ids[t.id]) t.id = 't' + Date.now() + '_' + added;
           savedTracks.push(t);
-          trackVisible[t.id] = true;
+          trackVisible[t.id] = false;
           added++;
         });
         persistTracks();
