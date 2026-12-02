@@ -88,8 +88,11 @@ GET https://api.shipxy.com/apicall/v3/GetShipTrack?key=<Key>&mmsi=<MMSI>&start_t
 ## 技术栈
 
 - [MapLibre GL JS](https://maplibre.org/) 4.7.1
-- Wikimedia OSM 栅格底图（中国境内中文标注，WGS84 与 AIS 轨迹一致）
+- 高德栅格底图（中文标注，国内访问快）
+- MapLibre GL 资源走 npmmirror（国内访问快）
 - 原生 HTML / CSS / JavaScript，无框架、无打包
+
+> 高德底图使用 GCJ-02 坐标系，而 AIS 轨迹与航路点是 WGS84，放大到港口级别时会有约几百米的整体偏移；航线走向学习不受影响。
 
 ## 目录结构
 
