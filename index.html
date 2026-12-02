@@ -364,6 +364,22 @@
     border: 2px solid #2a5be0;
     box-shadow: 0 0 0 3px rgba(42,91,224,.18);
   }
+  /* 擦除光标：直径 = 2 × ERASE_RADIUS(12px)，与删除判定范围一致 */
+  .erase-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border: 1.5px solid rgba(224,69,43,.9);
+    border-radius: 50%;
+    background: rgba(224,69,43,.12);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.85);
+    pointer-events: none;
+    display: none;
+    z-index: 5;
+  }
 
   @media (max-width: 720px) {
     #app { flex-direction: column; }
@@ -423,7 +439,7 @@
       距离按航路点估算，用于示意，不等于船司实际航迹或报价里程。
     </div>
   </aside>
-  <div id="map"></div>
+  <div id="map"><div id="eraseCursor" class="erase-cursor"></div></div>
 </div>
 
 <script src="https://registry.npmmirror.com/maplibre-gl/4.7.1/files/dist/maplibre-gl.js"></script>
@@ -1005,6 +1021,8 @@
   var editMode = null;   // { id, type: 'trim' | 'erase', first }
   var trimMarkers = [];
   var erasing = false;
+  var ERASE_RADIUS = 12;
+  var eraseCursor = document.getElementById('eraseCursor');
 
   var elStart = document.getElementById('trackStart');
   var elEnd = document.getElementById('trackEnd');
@@ -1151,6 +1169,7 @@
       map.doubleClickZoom.enable();
       map.getCanvas().style.cursor = '';
     }
+    eraseCursor.style.display = 'none';
     renderTrackList();
   }
 
@@ -1170,7 +1189,8 @@
     if (type === 'erase') {
       map.dragPan.disable();
       map.doubleClickZoom.disable();
-      map.getCanvas().style.cursor = 'crosshair';
+      map.getCanvas().style.cursor = 'none';
+      eraseCursor.style.display = 'block';
       setMsg('擦除中：按住鼠标拖过不要的航段，松手保存', true);
     } else {
       setMsg('裁剪中：依次点击航迹上的起点和终点，保留中间部分', true);
@@ -1239,7 +1259,7 @@
   function eraseAt(point) {
     var t = findTrack(editMode.id);
     if (!t) return;
-    var R = 12;
+    var R = ERASE_RADIUS;
     var changed = false;
     var next = [];
     t.segments.forEach(function (seg) {
@@ -1267,9 +1287,15 @@
     map.on('mousedown', function (e) {
       if (!editMode || editMode.type !== 'erase') return;
       erasing = true;
+      eraseCursor.style.left = e.point.x + 'px';
+      eraseCursor.style.top = e.point.y + 'px';
       eraseAt(e.point);
     });
     map.on('mousemove', function (e) {
+      if (!editMode || editMode.type !== 'erase') return;
+      eraseCursor.style.left = e.point.x + 'px';
+      eraseCursor.style.top = e.point.y + 'px';
+      eraseCursor.style.display = 'block';
       if (erasing) eraseAt(e.point);
     });
     map.on('mouseup', function () {
@@ -1281,6 +1307,9 @@
     map.on('click', function (e) {
       if (!editMode || editMode.type !== 'trim') return;
       handleTrimClick(e);
+    });
+    map.getCanvas().addEventListener('mouseleave', function () {
+      eraseCursor.style.display = 'none';
     });
   }
 
