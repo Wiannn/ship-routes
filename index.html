@@ -1065,6 +1065,26 @@
     sydney: '澳新'
   };
 
+  /* 区域内再按地理位置排序：同国相邻，自西向东 / 自北向南 */
+  var ROUTE_ORDER = [
+    /* 东北亚 */ 'busan', 'incheon', 'kobe',
+    /* 越南（北→南） */ 'haiphong', 'danang', 'hochiminh',
+    /* 泰国 */ 'bangkok', 'laemchabang',
+    /* 马新（新加坡海峡向西） */ 'tanjungpelepas', 'singapore', 'portklang',
+    /* 印尼 */ 'jakarta',
+    /* 菲律宾 */ 'batangas',
+    /* 南亚（西→东） */ 'karachi', 'hazira', 'chennai', 'chittagong',
+    /* 海湾（东→北） */ 'sohar', 'jebelali', 'ummqasr',
+    /* 红海（南→北） */ 'aden', 'jeddah', 'aqaba',
+    /* 欧洲 */ 'rotterdam', 'hamburg', 'gdansk', 'piraeus', 'thessaloniki',
+    /* 非洲 */ 'alexandria', 'lagos', 'apapa', 'matadi', 'durban', 'coega',
+    /* 北美 */ 'losangeles', 'longbeach', 'newyork', 'lazarocardenas',
+    /* 南美 */ 'buenaventura', 'iquique', 'buenosaires',
+    /* 大洋洲 */ 'sydney'
+  ];
+  var ROUTE_RANK = {};
+  ROUTE_ORDER.forEach(function (id, i) { ROUTE_RANK[id] = i; });
+
   /* 只保留大洲与国家两级的自制标签，不显示省会/城市 */
   var GEO_LABELS = [
     { name: '亚洲', coord: [88, 48], type: 'continent' },
@@ -1357,6 +1377,13 @@
     ROUTES.forEach(function (route) {
       var c = ROUTE_CONTINENT[route.id] || '其他';
       (groups[c] = groups[c] || []).push(route);
+    });
+    Object.keys(groups).forEach(function (c) {
+      groups[c].sort(function (a, b) {
+        var ra = ROUTE_RANK[a.id] == null ? 999 : ROUTE_RANK[a.id];
+        var rb = ROUTE_RANK[b.id] == null ? 999 : ROUTE_RANK[b.id];
+        return ra - rb;
+      });
     });
     var order = CONTINENTS_ORDER.concat(Object.keys(groups).filter(function (c) {
       return CONTINENTS_ORDER.indexOf(c) === -1;
