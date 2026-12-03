@@ -191,12 +191,14 @@
   .route-group.open .caret { transform: rotate(90deg); }
   .route-group-body { display: none; }
   .route-group.open .route-group-body { display: block; }
+  .route-item:hover { background: #f6f8fc; }
   .route-region {
     margin: 10px 6px 2px;
     font-size: 10px;
     letter-spacing: 1.2px;
     color: #a7b1c0;
   }
+  .route-region:hover { color: #7f8b9d; }
   .route-group-body > .route-region:first-child { margin-top: 2px; }
   .route-empty {
     padding: 24px 8px;
@@ -1307,6 +1309,24 @@
         }
       });
 
+      /* 悬停预览：仅鼠标经过列表时显示，不影响当前选中航线 */
+      map.addSource('route-hover', {
+        type: 'geojson',
+        data: { type: 'Feature', geometry: { type: 'MultiLineString', coordinates: [] }, properties: {} }
+      });
+      map.addLayer({
+        id: 'route-hover-line',
+        type: 'line',
+        source: 'route-hover',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#2a5be0',
+          'line-width': 3.2,
+          'line-opacity': 0.55,
+          'line-dasharray': [2, 1.5]
+        }
+      });
+
       /* 复刻轨迹：单独一层，画在示意航线之上 */
       map.addSource('tracks', { type: 'geojson', data: emptyFC() });
       map.addLayer({
@@ -1483,7 +1503,7 @@
       var showRegion = Object.keys(byRegion).length > 1;
 
       var items = regionNames.filter(function (rg) { return byRegion[rg]; }).map(function (rg) {
-        var head = showRegion ? '<div class="route-region">' + rg + '</div>' : '';
+        var head = showRegion ? '<div class="route-region" data-region="' + rg + '">' + rg + '</div>' : '';
         return head + byRegion[rg].map(function (route) {
           var nm = pathNm(buildPath(route, originKey));
           var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
@@ -1591,10 +1611,81 @@
     var item = e.target.closest('.route-item');
     if (!item) return;
     activeId = item.dataset.route;
+    if (typeof clearHoverLine === 'function') clearHoverLine();
     document.querySelectorAll('.route-item').forEach(function (n) {
       n.classList.toggle('on', n.dataset.route === activeId);
     });
     renderRoute(true);
+  });
+
+  /* 悬停联动：区域标题预览视野，单条航线预览虚线 */
+  var hoverRegionEl = null;
+  var hoverItemEl = null;
+  var hoverView = null;
+  var hoverTimer = null;
+
+  function clearHoverLine() {
+    if (map && map.getSource('route-hover')) {
+      map.getSource('route-hover').setData({
+        type: 'Feature', geometry: { type: 'MultiLineString', coordinates: [] }, properties: {}
+      });
+    }
+  }
+
+  function showHoverLine(routeId) {
+    if (!map || !map.getSource('route-hover') || routeId === activeId) { clearHoverLine(); return; }
+    var route = ROUTES.find(function (r) { return r.id === routeId; });
+    if (!route) { clearHoverLine(); return; }
+    map.getSource('route-hover').setData({
+      type: 'Feature',
+      geometry: { type: 'MultiLineString', coordinates: splitAntimeridian(buildPath(route, originKey)) },
+      properties: {}
+    });
+  }
+
+  function regionBounds(name) {
+    var pts = ROUTES.filter(function (r) {
+      return (ROUTE_REGION[r.id] || '其他') === name;
+    }).map(function (r) { return r.dest; });
+    return pts.length ? bboxOf(pts) : null;
+  }
+
+  document.getElementById('routeList').addEventListener('mouseover', function (e) {
+    var reg = e.target.closest('.route-region');
+    if (reg && reg !== hoverRegionEl) {
+      hoverRegionEl = reg;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(function () {
+        if (!map) return;
+        var bb = regionBounds(reg.getAttribute('data-region'));
+        if (!bb) return;
+        if (!hoverView) hoverView = { center: map.getCenter(), zoom: map.getZoom() };
+        map.fitBounds(bb, { padding: 90, duration: 500 });
+      }, 140);
+    }
+
+    var item = e.target.closest('.route-item');
+    if (item && item !== hoverItemEl) {
+      hoverItemEl = item;
+      showHoverLine(item.getAttribute('data-route'));
+    }
+  });
+
+  document.getElementById('routeList').addEventListener('mouseout', function (e) {
+    var reg = e.target.closest('.route-region');
+    if (reg && reg === hoverRegionEl) {
+      hoverRegionEl = null;
+      clearTimeout(hoverTimer);
+      var back = hoverView;
+      hoverView = null;
+      if (map && back) map.easeTo({ center: back.center, zoom: back.zoom, duration: 450 });
+    }
+
+    var item = e.target.closest('.route-item');
+    if (item && item === hoverItemEl) {
+      hoverItemEl = null;
+      clearHoverLine();
+    }
   });
 
   document.querySelector('.origin-switch').addEventListener('click', function (e) {
