@@ -1507,6 +1507,32 @@
         '<div class="route-group-body">' + items + '</div></div>';
     }).join('');
     box.innerHTML = html || '<div class="route-empty">没有匹配的航线</div>';
+    bindRegionHover(box);
+  }
+
+  /* 区域/洲标题悬停：直接绑定，避免事件代理失效 */
+  function bindRegionHover(box) {
+    box.querySelectorAll('.route-region, .route-group-title').forEach(function (el) {
+      el.addEventListener('mouseenter', function () {
+        hoverRegionEl = el;
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(function () {
+          if (!map) return;
+          var pts = hoverTargetPoints(el);
+          if (!pts.length) return;
+          if (!hoverView) hoverView = { center: map.getCenter(), zoom: map.getZoom() };
+          fitPoints(pts);
+        }, 120);
+      });
+      el.addEventListener('mouseleave', function () {
+        if (hoverRegionEl !== el) return;
+        hoverRegionEl = null;
+        clearTimeout(hoverTimer);
+        var back = hoverView;
+        hoverView = null;
+        if (map && back) map.easeTo({ center: back.center, zoom: back.zoom, duration: 420 });
+      });
+    });
   }
 
   /* 搜索与筛选：区域 / 咽喉要道，结果与地图联动 */
@@ -1607,19 +1633,6 @@
   }
 
   document.getElementById('routeList').addEventListener('mouseover', function (e) {
-    var target = e.target.closest('.route-region') || e.target.closest('.route-group-title');
-    if (target && target !== hoverRegionEl) {
-      hoverRegionEl = target;
-      clearTimeout(hoverTimer);
-      hoverTimer = setTimeout(function () {
-        if (!map) return;
-        var pts = hoverTargetPoints(target);
-        if (!pts.length) return;
-        if (!hoverView) hoverView = { center: map.getCenter(), zoom: map.getZoom() };
-        fitPoints(pts);
-      }, 140);
-    }
-
     var item = e.target.closest('.route-item');
     if (item && item !== hoverItemEl) {
       hoverItemEl = item;
@@ -1628,15 +1641,6 @@
   });
 
   document.getElementById('routeList').addEventListener('mouseout', function (e) {
-    var target = e.target.closest('.route-region') || e.target.closest('.route-group-title');
-    if (target && target === hoverRegionEl) {
-      hoverRegionEl = null;
-      clearTimeout(hoverTimer);
-      var back = hoverView;
-      hoverView = null;
-      if (map && back) map.easeTo({ center: back.center, zoom: back.zoom, duration: 450 });
-    }
-
     var item = e.target.closest('.route-item');
     if (item && item === hoverItemEl) {
       hoverItemEl = null;
@@ -1658,11 +1662,27 @@
     }).map(function (r) { return r.dest; });
   }
 
-  /* padding 随地图实际尺寸收缩，窄窗口下也留出可视空间 */
+  /* 按目的港包围盒计算中心与缩放，避开 fitBounds 在窄画布下的失败 */
+  function wrapLng(lng) { return ((lng + 180) % 360 + 360) % 360 - 180; }
+
   function fitPoints(pts) {
     var box = map.getContainer();
-    var pad = Math.max(24, Math.min(70, Math.round(Math.min(box.clientWidth, box.clientHeight) * 0.08)));
-    map.fitBounds(bboxOf(pts), { padding: pad, duration: 450, maxZoom: 6 });
+    var xs = unwrapLngs(pts);
+    var ys = pts.map(function (p) { return p[1]; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var lngSpan = Math.max(maxX - minX, 0.6);
+    var latSpan = Math.max(maxY - minY, 0.6);
+    var w = Math.max(box.clientWidth, 200);
+    var h = Math.max(box.clientHeight, 120);
+    var zx = Math.log2(360 / lngSpan) + Math.log2(w / 256);
+    var zy = Math.log2(360 / latSpan) + Math.log2(h / 256);
+    var zoom = Math.max(1, Math.min(zx, zy, 6) - 0.2);
+    map.easeTo({
+      center: [wrapLng((minX + maxX) / 2), (minY + maxY) / 2],
+      zoom: zoom,
+      duration: 450
+    });
   }
 
   document.querySelector('.origin-switch').addEventListener('click', function (e) {
