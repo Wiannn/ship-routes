@@ -176,7 +176,8 @@
   .route-group.open .route-group-body { display: block; }
   .route-item:hover { background: #f6f8fc; }
   .route-region {
-    margin: 10px 6px 2px;
+    margin: 4px 0 1px;
+    padding: 3px 6px;
     font-size: 10px;
     letter-spacing: 1.2px;
     color: #a7b1c0;
@@ -1605,24 +1606,17 @@
     });
   }
 
-  function regionBounds(name) {
-    var pts = ROUTES.filter(function (r) {
-      return (ROUTE_REGION[r.id] || '其他') === name;
-    }).map(function (r) { return r.dest; });
-    return pts.length ? bboxOf(pts) : null;
-  }
-
   document.getElementById('routeList').addEventListener('mouseover', function (e) {
-    var reg = e.target.closest('.route-region');
-    if (reg && reg !== hoverRegionEl) {
-      hoverRegionEl = reg;
+    var target = e.target.closest('.route-region') || e.target.closest('.route-group-title');
+    if (target && target !== hoverRegionEl) {
+      hoverRegionEl = target;
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(function () {
         if (!map) return;
-        var bb = regionBounds(reg.getAttribute('data-region'));
-        if (!bb) return;
+        var pts = hoverTargetPoints(target);
+        if (!pts.length) return;
         if (!hoverView) hoverView = { center: map.getCenter(), zoom: map.getZoom() };
-        map.fitBounds(bb, { padding: 90, duration: 500 });
+        fitPoints(pts);
       }, 140);
     }
 
@@ -1634,8 +1628,8 @@
   });
 
   document.getElementById('routeList').addEventListener('mouseout', function (e) {
-    var reg = e.target.closest('.route-region');
-    if (reg && reg === hoverRegionEl) {
+    var target = e.target.closest('.route-region') || e.target.closest('.route-group-title');
+    if (target && target === hoverRegionEl) {
       hoverRegionEl = null;
       clearTimeout(hoverTimer);
       var back = hoverView;
@@ -1649,6 +1643,27 @@
       clearHoverLine();
     }
   });
+
+  /* 区域 → 区域内目的港；洲标题 → 该洲全部目的港 */
+  function hoverTargetPoints(el) {
+    if (el.classList.contains('route-region')) {
+      var reg = el.getAttribute('data-region');
+      return ROUTES.filter(function (r) {
+        return (ROUTE_REGION[r.id] || '其他') === reg;
+      }).map(function (r) { return r.dest; });
+    }
+    var group = el.parentNode.getAttribute('data-group');
+    return ROUTES.filter(function (r) {
+      return (ROUTE_CONTINENT[r.id] || '其他') === group;
+    }).map(function (r) { return r.dest; });
+  }
+
+  /* padding 随地图实际尺寸收缩，窄窗口下也留出可视空间 */
+  function fitPoints(pts) {
+    var box = map.getContainer();
+    var pad = Math.max(24, Math.min(70, Math.round(Math.min(box.clientWidth, box.clientHeight) * 0.08)));
+    map.fitBounds(bboxOf(pts), { padding: pad, duration: 450, maxZoom: 6 });
+  }
 
   document.querySelector('.origin-switch').addEventListener('click', function (e) {
     var btn = e.target.closest('button[data-origin]');
