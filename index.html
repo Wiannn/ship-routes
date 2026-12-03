@@ -112,6 +112,22 @@
     line-height: 1.5;
     letter-spacing: .2px;
   }
+  .route-group-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 12px 4px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    color: #8b96a8;
+  }
+  .route-group-title:first-child { margin-top: 0; }
+  .route-group-title span:last-child {
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #aab4c4;
+  }
   .panel-foot {
     padding: 12px 18px;
     border-top: 1px solid #eef1f6;
@@ -724,6 +740,19 @@
     buenaventura: 'BUENAVENTURA / COBUN'
   };
 
+  /* 列表按大洲分组，顺序固定，方便按区域学习 */
+  var CONTINENTS_ORDER = ['亚洲', '欧洲', '非洲', '北美洲', '南美洲', '大洋洲'];
+  var ROUTE_CONTINENT = {
+    singapore: '亚洲', portklang: '亚洲', jebelali: '亚洲', busan: '亚洲', haiphong: '亚洲',
+    danang: '亚洲', bangkok: '亚洲', kobe: '亚洲', karachi: '亚洲', chennai: '亚洲',
+    jeddah: '亚洲', aqaba: '亚洲',
+    rotterdam: '欧洲',
+    lagos: '非洲', coega: '非洲',
+    losangeles: '北美洲', newyork: '北美洲',
+    buenosaires: '南美洲', buenaventura: '南美洲',
+    sydney: '大洋洲'
+  };
+
   /* 只保留大洲与国家两级的自制标签，不显示省会/城市 */
   var GEO_LABELS = [
     { name: '亚洲', coord: [88, 48], type: 'continent' },
@@ -983,16 +1012,27 @@
 
   function renderList() {
     var box = document.getElementById('routeList');
-    var html = ROUTES.map(function (route) {
-      var nm = pathNm(buildPath(route, originKey));
-      var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
-      return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
-        '<div class="route-name"><span>' + route.name +
-        (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
-        '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
-        '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
-        (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
-        '</div>';
+    var groups = {};
+    ROUTES.forEach(function (route) {
+      var c = ROUTE_CONTINENT[route.id] || '其他';
+      (groups[c] = groups[c] || []).push(route);
+    });
+    var order = CONTINENTS_ORDER.concat(Object.keys(groups).filter(function (c) {
+      return CONTINENTS_ORDER.indexOf(c) === -1;
+    }));
+    var html = order.filter(function (c) { return groups[c]; }).map(function (c) {
+      var items = groups[c].map(function (route) {
+        var nm = pathNm(buildPath(route, originKey));
+        var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
+        return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
+          '<div class="route-name"><span>' + route.name +
+          (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
+          '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
+          '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
+          (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
+          '</div>';
+      }).join('');
+      return '<div class="route-group-title"><span>' + c + '</span><span>' + groups[c].length + ' 条</span></div>' + items;
     }).join('');
     box.innerHTML = html;
   }
