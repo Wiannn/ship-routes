@@ -105,6 +105,13 @@
     color: #8892a4;
     line-height: 1.5;
   }
+  .route-codes {
+    margin-top: 3px;
+    font-size: 10.5px;
+    color: #a5afbe;
+    line-height: 1.5;
+    letter-spacing: .2px;
+  }
   .panel-foot {
     padding: 12px 18px;
     border-top: 1px solid #eef1f6;
@@ -693,6 +700,30 @@
     }
   ];
 
+  /* 港口的别名与 UN/LOCODE，列表里用灰色小字说明 */
+  var ROUTE_CODES = {
+    singapore: 'SINGAPORE / SGSIN',
+    portklang: 'PORT KLANG / MYPKG',
+    jebelali: 'JEBEL ALI / AEJEA',
+    rotterdam: 'ROTTERDAM / NLRTM',
+    losangeles: 'LOS ANGELES / USLAX',
+    newyork: 'NEW YORK / USNYC / USNY2',
+    sydney: 'SYDNEY / AUSYD',
+    lagos: 'LAGOS / NGLOS',
+    haiphong: 'HAI PHONG / HAIPHONE / VNHPH',
+    busan: 'BUSAN / PUSAN / KRPUS',
+    danang: 'DA NANG / DANANG / VNDAD',
+    jeddah: 'JEDDAH / SAJED',
+    buenosaires: 'BUENOS AIRES / ARBUE',
+    aqaba: 'AQABA / JOAQJ',
+    coega: 'COEGA / ZANGR',
+    bangkok: 'BANGKOK / THBKK',
+    karachi: 'KARACHI / PKKHI',
+    kobe: 'KOBE / JPUKB',
+    chennai: 'CHENNAI / MADRAS / INMAA',
+    buenaventura: 'BUENAVENTURA / COBUN'
+  };
+
   /* 只保留大洲与国家两级的自制标签，不显示省会/城市 */
   var GEO_LABELS = [
     { name: '亚洲', coord: [88, 48], type: 'continent' },
@@ -960,6 +991,7 @@
         (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
         '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
         '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
+        (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
         '</div>';
     }).join('');
     box.innerHTML = html;
