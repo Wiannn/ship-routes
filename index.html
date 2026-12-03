@@ -112,21 +112,49 @@
     line-height: 1.5;
     letter-spacing: .2px;
   }
+  .route-group { margin-bottom: 2px; }
   .route-group-title {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    margin: 12px 4px 6px;
+    align-items: center;
+    margin: 6px 0 2px;
+    padding: 6px 6px;
+    border-radius: 6px;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 1.5px;
     color: #8b96a8;
+    cursor: pointer;
+    user-select: none;
   }
-  .route-group-title:first-child { margin-top: 0; }
-  .route-group-title span:last-child {
+  .route-group:first-child .route-group-title { margin-top: 0; }
+  .route-group-title:hover { background: #f1f4fa; }
+  .route-group-title .rg-name { letter-spacing: 1.5px; }
+  .route-group-title .rg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     font-weight: 400;
     letter-spacing: 0;
     color: #aab4c4;
+  }
+  .route-group-title .caret {
+    display: inline-block;
+    font-size: 13px;
+    line-height: 1;
+    transition: transform .15s ease;
+  }
+  .route-group.open .caret { transform: rotate(90deg); }
+  .route-group-body { display: none; }
+  .route-group.open .route-group-body { display: block; }
+  .route-group-title.has-active .rg-name::after {
+    content: '';
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: #2a5be0;
+    vertical-align: middle;
   }
   .panel-foot {
     padding: 12px 18px;
@@ -1255,6 +1283,8 @@
 
   /* ================= 列表 ================= */
 
+  var openGroups = {};
+
   function renderList() {
     var box = document.getElementById('routeList');
     var groups = {};
@@ -1277,12 +1307,25 @@
           (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
           '</div>';
       }).join('');
-      return '<div class="route-group-title"><span>' + c + '</span><span>' + groups[c].length + ' 条</span></div>' + items;
+      var hasActive = groups[c].some(function (r) { return r.id === activeId; });
+      return '<div class="route-group' + (openGroups[c] ? ' open' : '') + '" data-group="' + c + '">' +
+        '<div class="route-group-title' + (hasActive ? ' has-active' : '') + '">' +
+        '<span class="rg-name">' + c + '</span>' +
+        '<span class="rg-meta">' + groups[c].length + ' 条<span class="caret">›</span></span></div>' +
+        '<div class="route-group-body">' + items + '</div></div>';
     }).join('');
     box.innerHTML = html;
   }
 
   document.getElementById('routeList').addEventListener('click', function (e) {
+    var title = e.target.closest('.route-group-title');
+    if (title) {
+      var group = title.parentNode;
+      var name = group.getAttribute('data-group');
+      openGroups[name] = !openGroups[name];
+      group.classList.toggle('open', !!openGroups[name]);
+      return;
+    }
     var item = e.target.closest('.route-item');
     if (!item) return;
     activeId = item.dataset.route;
