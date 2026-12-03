@@ -1124,6 +1124,34 @@
     return pts;
   }
 
+  /* 跨 180° 经线的航段必须切开，否则地图会沿长边绕地球画线 */
+  function splitAntimeridian(pts) {
+    var segs = [], cur = [pts[0]];
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      if (Math.abs(b[0] - a[0]) <= 180) { cur.push(b); continue; }
+      var d = ((b[0] - a[0] + 540) % 360) - 180;
+      var edge = d > 0 ? 180 : -180;
+      var t = (edge - a[0]) / d;
+      var lat = a[1] + t * (b[1] - a[1]);
+      cur.push([edge, lat]);
+      segs.push(cur);
+      cur = [[-edge, lat], b];
+    }
+    segs.push(cur);
+    return segs;
+  }
+
+  /* 经度展开成连续值，跨日界线的航线才能正确算包围盒 */
+  function unwrapLngs(pts) {
+    var out = [pts[0][0]];
+    for (var i = 1; i < pts.length; i++) {
+      var d = ((pts[i][0] - pts[i - 1][0] + 540) % 360) - 180;
+      out.push(out[i - 1] + d);
+    }
+    return out;
+  }
+
   function pathNm(pts) {
     var sum = 0;
     for (var i = 1; i < pts.length; i++) sum += haversineNm(pts[i - 1], pts[i]);
@@ -1135,14 +1163,13 @@
   }
 
   function bboxOf(pts) {
-    var minX = 180, minY = 90, maxX = -180, maxY = -90;
+    var minY = 90, maxY = -90;
     pts.forEach(function (p) {
-      if (p[0] < minX) minX = p[0];
-      if (p[0] > maxX) maxX = p[0];
       if (p[1] < minY) minY = p[1];
       if (p[1] > maxY) maxY = p[1];
     });
-    return [[minX, minY], [maxX, maxY]];
+    var xs = unwrapLngs(pts);
+    return [[Math.min.apply(null, xs), minY], [Math.max.apply(null, xs), maxY]];
   }
 
   /* ================= 状态 ================= */
@@ -1268,7 +1295,7 @@
 
     map.getSource('route').setData({
       type: 'Feature',
-      geometry: { type: 'LineString', coordinates: pts },
+      geometry: { type: 'MultiLineString', coordinates: splitAntimeridian(pts) },
       properties: {}
     });
 
