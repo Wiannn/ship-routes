@@ -146,6 +146,13 @@
   .route-group.open .caret { transform: rotate(90deg); }
   .route-group-body { display: none; }
   .route-group.open .route-group-body { display: block; }
+  .route-region {
+    margin: 10px 6px 2px;
+    font-size: 10px;
+    letter-spacing: 1.2px;
+    color: #a7b1c0;
+  }
+  .route-group-body > .route-region:first-child { margin-top: 2px; }
   .route-group-title.has-active .rg-name::after {
     content: '';
     display: inline-block;
@@ -1026,6 +1033,38 @@
     sydney: '大洋洲'
   };
 
+  /* 洲内按地理邻近区域归组，避免同一国家的港口被拆散 */
+  var REGION_ORDER = {
+    '亚洲': ['东北亚', '越南', '泰国', '马新', '印尼', '菲律宾', '南亚', '海湾', '红海'],
+    '欧洲': ['西北欧', '波罗的海', '地中海'],
+    '非洲': ['北非', '西非', '南部非洲'],
+    '北美洲': ['美西', '美东', '墨西哥'],
+    '南美洲': ['南美西岸', '南美东岸'],
+    '大洋洲': ['澳新']
+  };
+  var ROUTE_REGION = {
+    busan: '东北亚', incheon: '东北亚', kobe: '东北亚',
+    haiphong: '越南', danang: '越南', hochiminh: '越南',
+    bangkok: '泰国', laemchabang: '泰国',
+    singapore: '马新', portklang: '马新', tanjungpelepas: '马新',
+    jakarta: '印尼', batangas: '菲律宾',
+    chittagong: '南亚', karachi: '南亚', chennai: '南亚', hazira: '南亚',
+    jeddah: '红海', aden: '红海', aqaba: '红海',
+    jebelali: '海湾', sohar: '海湾', ummqasr: '海湾',
+    rotterdam: '西北欧', hamburg: '西北欧',
+    gdansk: '波罗的海',
+    piraeus: '地中海', thessaloniki: '地中海',
+    lagos: '西非', apapa: '西非', matadi: '西非',
+    durban: '南部非洲', coega: '南部非洲',
+    alexandria: '北非',
+    losangeles: '美西', longbeach: '美西',
+    newyork: '美东',
+    lazarocardenas: '墨西哥',
+    buenaventura: '南美西岸', iquique: '南美西岸',
+    buenosaires: '南美东岸',
+    sydney: '澳新'
+  };
+
   /* 只保留大洲与国家两级的自制标签，不显示省会/城市 */
   var GEO_LABELS = [
     { name: '亚洲', coord: [88, 48], type: 'continent' },
@@ -1296,17 +1335,31 @@
       return CONTINENTS_ORDER.indexOf(c) === -1;
     }));
     var html = order.filter(function (c) { return groups[c]; }).map(function (c) {
-      var items = groups[c].map(function (route) {
-        var nm = pathNm(buildPath(route, originKey));
-        var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
-        return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
-          '<div class="route-name"><span>' + route.name +
-          (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
-          '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
-          '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
-          (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
-          '</div>';
+      var byRegion = {};
+      groups[c].forEach(function (route) {
+        var rg = ROUTE_REGION[route.id] || '其他';
+        (byRegion[rg] = byRegion[rg] || []).push(route);
+      });
+      var regionNames = (REGION_ORDER[c] || []).concat(Object.keys(byRegion).filter(function (rg) {
+        return (REGION_ORDER[c] || []).indexOf(rg) === -1;
+      }));
+      var showRegion = Object.keys(byRegion).length > 1;
+
+      var items = regionNames.filter(function (rg) { return byRegion[rg]; }).map(function (rg) {
+        var head = showRegion ? '<div class="route-region">' + rg + '</div>' : '';
+        return head + byRegion[rg].map(function (route) {
+          var nm = pathNm(buildPath(route, originKey));
+          var chokeText = route.chokes.length ? route.chokes.join(' · ') : '直达，不经主要海峡';
+          return '<div class="route-item' + (route.id === activeId ? ' on' : '') + '" data-route="' + route.id + '">' +
+            '<div class="route-name"><span>' + route.name +
+            (route.en ? '<em>' + route.en + '</em>' : '') + '</span>' +
+            '<span class="route-nm">' + fmtNm(nm) + ' 海里</span></div>' +
+            '<div class="route-meta">' + route.country + ' · ' + chokeText + '</div>' +
+            (ROUTE_CODES[route.id] ? '<div class="route-codes">' + ROUTE_CODES[route.id] + '</div>' : '') +
+            '</div>';
+        }).join('');
       }).join('');
+
       var hasActive = groups[c].some(function (r) { return r.id === activeId; });
       return '<div class="route-group' + (openGroups[c] ? ' open' : '') + '" data-group="' + c + '">' +
         '<div class="route-group-title' + (hasActive ? ' has-active' : '') + '">' +
