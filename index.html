@@ -83,23 +83,6 @@
     outline: none;
   }
   #routeSearch:focus { border-color: #2a5be0; background: #fff; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip {
-    padding: 3px 9px;
-    font-size: 11.5px;
-    color: #6b7a90;
-    background: #fff;
-    border: 1px solid #e2e7f0;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .chip:hover { border-color: #c3d2f8; color: #2a5be0; }
-  .chip.on {
-    color: #2a5be0;
-    background: #edf2ff;
-    border-color: #c3d2f8;
-    font-weight: 600;
-  }
   .filter-selects { display: flex; gap: 8px; }
   .filter-selects select {
     flex: 1;
@@ -538,7 +521,6 @@
     </div>
     <div class="filters">
       <input id="routeSearch" type="search" placeholder="搜索港口 / 国家 / 代码 / 经停港" autocomplete="off">
-      <div id="chipsContinent" class="chips"></div>
       <div class="filter-selects">
         <select id="filterRegion" aria-label="按区域筛选"><option value="">全部区域</option></select>
         <select id="filterChoke" aria-label="按咽喉要道筛选"><option value="">全部咽喉</option></select>
@@ -1450,16 +1432,15 @@
 
   var openGroups = {};
   var filterText = '';
-  var filterContinent = '';
   var filterRegion = '';
   var filterChoke = '';
 
   function isFiltering() {
-    return !!(filterText || filterContinent || filterRegion || filterChoke);
+    return !!(filterText || filterRegion || filterChoke);
   }
 
   function routeMatches(route) {
-    if (filterContinent && (ROUTE_CONTINENT[route.id] || '其他') !== filterContinent) return false;
+    if (filterRegion && (ROUTE_REGION[route.id] || '其他') !== filterRegion) return false;
     if (filterRegion && (ROUTE_REGION[route.id] || '其他') !== filterRegion) return false;
     if (filterChoke && route.chokes.indexOf(filterChoke) < 0) return false;
     if (filterText) {
@@ -1527,33 +1508,15 @@
     box.innerHTML = html || '<div class="route-empty">没有匹配的航线</div>';
   }
 
-  /* 搜索与筛选：洲 / 区域 / 咽喉要道，结果与地图联动 */
+  /* 搜索与筛选：区域 / 咽喉要道，结果与地图联动 */
   function initFilters() {
-    var chips = document.getElementById('chipsContinent');
     var search = document.getElementById('routeSearch');
     var regionSel = document.getElementById('filterRegion');
     var chokeSel = document.getElementById('filterChoke');
 
-    chips.innerHTML = ['全部'].concat(CONTINENTS_ORDER).map(function (name) {
-      var val = name === '全部' ? '' : name;
-      return '<button type="button" class="chip' + (filterContinent === val ? ' on' : '') +
-        '" data-continent="' + val + '">' + name + '</button>';
-    }).join('');
-
     chokeSel.innerHTML = '<option value="">全部咽喉</option>' + CHOKES.map(function (c) {
       return '<option value="' + c.name + '">' + c.name + '</option>';
     }).join('');
-
-    chips.addEventListener('click', function (e) {
-      var chip = e.target.closest('.chip');
-      if (!chip) return;
-      filterContinent = chip.getAttribute('data-continent');
-      chips.querySelectorAll('.chip').forEach(function (n) {
-        n.classList.toggle('on', n === chip);
-      });
-      fillRegions();
-      applyFilters();
-    });
 
     search.addEventListener('input', function () {
       filterText = search.value.trim().toLowerCase();
@@ -1576,8 +1539,7 @@
   function fillRegions() {
     var regionSel = document.getElementById('filterRegion');
     var names = [];
-    var source = filterContinent ? [filterContinent] : CONTINENTS_ORDER;
-    source.forEach(function (c) {
+    CONTINENTS_ORDER.forEach(function (c) {
       (REGION_ORDER[c] || []).forEach(function (r) {
         if (names.indexOf(r) < 0) names.push(r);
       });
