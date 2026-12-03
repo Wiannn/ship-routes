@@ -66,6 +66,51 @@
     overflow-y: auto;
     padding: 8px;
   }
+  .filters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 12px 8px;
+  }
+  #routeSearch {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    color: #33405a;
+    background: #fbfcfe;
+    border: 1px solid #dfe5ee;
+    border-radius: 8px;
+    outline: none;
+  }
+  #routeSearch:focus { border-color: #2a5be0; background: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 3px 9px;
+    font-size: 11.5px;
+    color: #6b7a90;
+    background: #fff;
+    border: 1px solid #e2e7f0;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip:hover { border-color: #c3d2f8; color: #2a5be0; }
+  .chip.on {
+    color: #2a5be0;
+    background: #edf2ff;
+    border-color: #c3d2f8;
+    font-weight: 600;
+  }
+  .filter-selects { display: flex; gap: 8px; }
+  .filter-selects select {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 11.5px;
+    color: #5a6880;
+    background: #fff;
+    border: 1px solid #e2e7f0;
+    border-radius: 7px;
+    outline: none;
+  }
   .route-item {
     padding: 11px 12px;
     border-radius: 9px;
@@ -153,6 +198,12 @@
     color: #a7b1c0;
   }
   .route-group-body > .route-region:first-child { margin-top: 2px; }
+  .route-empty {
+    padding: 24px 8px;
+    text-align: center;
+    font-size: 12px;
+    color: #9aa5b5;
+  }
   .route-group-title.has-active .rg-name::after {
     content: '';
     display: inline-block;
@@ -481,6 +532,14 @@
       <div class="origin-switch">
         <button type="button" data-origin="yangshan" class="on">洋山港</button>
         <button type="button" data-origin="waigaoqiao">外高桥</button>
+      </div>
+    </div>
+    <div class="filters">
+      <input id="routeSearch" type="search" placeholder="搜索港口 / 国家 / 代码 / 经停港" autocomplete="off">
+      <div id="chipsContinent" class="chips"></div>
+      <div class="filter-selects">
+        <select id="filterRegion" aria-label="按区域筛选"><option value="">全部区域</option></select>
+        <select id="filterChoke" aria-label="按咽喉要道筛选"><option value="">全部咽喉</option></select>
       </div>
     </div>
     <div id="routeList"></div>
@@ -1370,11 +1429,35 @@
   /* ================= 列表 ================= */
 
   var openGroups = {};
+  var filterText = '';
+  var filterContinent = '';
+  var filterRegion = '';
+  var filterChoke = '';
+
+  function isFiltering() {
+    return !!(filterText || filterContinent || filterRegion || filterChoke);
+  }
+
+  function routeMatches(route) {
+    if (filterContinent && (ROUTE_CONTINENT[route.id] || '其他') !== filterContinent) return false;
+    if (filterRegion && (ROUTE_REGION[route.id] || '其他') !== filterRegion) return false;
+    if (filterChoke && route.chokes.indexOf(filterChoke) < 0) return false;
+    if (filterText) {
+      var hay = [
+        route.name, route.en, route.country,
+        ROUTE_CODES[route.id] || '',
+        route.chokes.join(' '),
+        (route.calls || []).map(function (c) { return c.name; }).join(' ')
+      ].join(' ').toLowerCase();
+      if (hay.indexOf(filterText) < 0) return false;
+    }
+    return true;
+  }
 
   function renderList() {
     var box = document.getElementById('routeList');
     var groups = {};
-    ROUTES.forEach(function (route) {
+    ROUTES.filter(routeMatches).forEach(function (route) {
       var c = ROUTE_CONTINENT[route.id] || '其他';
       (groups[c] = groups[c] || []).push(route);
     });
@@ -1415,13 +1498,85 @@
       }).join('');
 
       var hasActive = groups[c].some(function (r) { return r.id === activeId; });
-      return '<div class="route-group' + (openGroups[c] ? ' open' : '') + '" data-group="' + c + '">' +
+      return '<div class="route-group' + ((openGroups[c] || isFiltering()) ? ' open' : '') + '" data-group="' + c + '">' +
         '<div class="route-group-title' + (hasActive ? ' has-active' : '') + '">' +
         '<span class="rg-name">' + c + '</span>' +
         '<span class="rg-meta">' + groups[c].length + ' 条<span class="caret">›</span></span></div>' +
         '<div class="route-group-body">' + items + '</div></div>';
     }).join('');
-    box.innerHTML = html;
+    box.innerHTML = html || '<div class="route-empty">没有匹配的航线</div>';
+  }
+
+  /* 搜索与筛选：洲 / 区域 / 咽喉要道，结果与地图联动 */
+  function initFilters() {
+    var chips = document.getElementById('chipsContinent');
+    var search = document.getElementById('routeSearch');
+    var regionSel = document.getElementById('filterRegion');
+    var chokeSel = document.getElementById('filterChoke');
+
+    chips.innerHTML = ['全部'].concat(CONTINENTS_ORDER).map(function (name) {
+      var val = name === '全部' ? '' : name;
+      return '<button type="button" class="chip' + (filterContinent === val ? ' on' : '') +
+        '" data-continent="' + val + '">' + name + '</button>';
+    }).join('');
+
+    chokeSel.innerHTML = '<option value="">全部咽喉</option>' + CHOKES.map(function (c) {
+      return '<option value="' + c.name + '">' + c.name + '</option>';
+    }).join('');
+
+    chips.addEventListener('click', function (e) {
+      var chip = e.target.closest('.chip');
+      if (!chip) return;
+      filterContinent = chip.getAttribute('data-continent');
+      chips.querySelectorAll('.chip').forEach(function (n) {
+        n.classList.toggle('on', n === chip);
+      });
+      fillRegions();
+      applyFilters();
+    });
+
+    search.addEventListener('input', function () {
+      filterText = search.value.trim().toLowerCase();
+      applyFilters();
+    });
+
+    regionSel.addEventListener('change', function () {
+      filterRegion = regionSel.value;
+      applyFilters();
+    });
+
+    chokeSel.addEventListener('change', function () {
+      filterChoke = chokeSel.value;
+      applyFilters();
+    });
+
+    fillRegions();
+  }
+
+  function fillRegions() {
+    var regionSel = document.getElementById('filterRegion');
+    var names = [];
+    var source = filterContinent ? [filterContinent] : CONTINENTS_ORDER;
+    source.forEach(function (c) {
+      (REGION_ORDER[c] || []).forEach(function (r) {
+        if (names.indexOf(r) < 0) names.push(r);
+      });
+    });
+    if (names.indexOf(filterRegion) < 0) filterRegion = '';
+    regionSel.innerHTML = '<option value="">全部区域</option>' + names.map(function (r) {
+      return '<option value="' + r + '">' + r + '</option>';
+    }).join('');
+    regionSel.value = filterRegion;
+  }
+
+  function applyFilters() {
+    renderList();
+    var matched = ROUTES.filter(routeMatches);
+    if (isFiltering() && matched.length === 1 && matched[0].id !== activeId) {
+      activeId = matched[0].id;
+      renderRoute(true);
+      renderList();
+    }
   }
 
   document.getElementById('routeList').addEventListener('click', function (e) {
@@ -2105,6 +2260,7 @@
   /* ================= 启动 ================= */
 
   renderList();
+  initFilters();
   initMap();
   loadSavedTracks();
 })();
